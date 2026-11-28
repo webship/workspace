@@ -421,6 +421,14 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   assert.ok(!hits('<a href="https://www.mantisbt.org">MantisBT</a>').includes('mantisbt'), 'a link to it is not the site');
   assert.ok(!hits('<link rel="stylesheet" href="/css/ace.min.css">').includes('mantisbt'), 'the admin template it is built on is not enough');
   assert.ok(!hits('<form id="login-form" method="post" action="/login">').includes('mantisbt'), 'another app\'s login form');
+  // Phorge: the stylesheet package every page of it loads (its login form too), or the wordmark of its main menu
+  // (2026-11-28, read on the plugin's own Phorge 2026.27 site); not a page that only links to Phorge, nor another app's
+  // /res/ stylesheet.
+  assert.deepStrictEqual(hits('<link rel="stylesheet" type="text/css" href="https://phorge.test/res/defaultX/phabricator/0e210e30/core.pkg.css" />'), ['phorge']);
+  assert.deepStrictEqual(hits('<link rel="stylesheet" href="/res/phabricator/0e210e30/core.pkg.css">'), ['phorge']);
+  assert.deepStrictEqual(hits('<a class="phabricator-main-menu-brand" href="/"><span class="phabricator-wordmark">Phorge</span></a>'), ['phorge']);
+  assert.ok(!hits('<a href="https://we.phorge.it">Phorge</a>').includes('phorge'), 'a link to it is not the site');
+  assert.ok(!hits('<link rel="stylesheet" href="/res/app/core.css">').includes('phorge'), 'another app\'s /res/ stylesheet');
   // Wekan: every page loads the stylesheets of Wekan's own Meteor packages, the sign-in form a visitor gets included
   // (2026-11-26, read on the plugin's own Wekan 13.33 site); not a page that only links to wekan.fi, the word in a
   // description, nor another Meteor app's packages.
