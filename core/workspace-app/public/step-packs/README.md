@@ -44,6 +44,8 @@ names the file of each pack.
 - `mantisbt.png`: the logo MantisBT 2.29.0 ships without its words (`images/mantis_logo_notext.png`, GPL-2.0),
   unmodified (Simple Icons has no MantisBT icon). MantisBT and its logo are MantisBT's; it names the software the pack
   tests.
+- `phorge.png`: the picture of Phorge's organisation on GitHub (github.com/phorgeit), its mark, unmodified (Simple
+  Icons has no Phorge icon). Phorge and its mark are Phorge's; it names the software the pack tests.
 - `angular.svg`: the Angular icon, `adev/shared-docs/pipeline/tutorials/common/src/assets/angular.svg` of
   github.com/angular/angular, unmodified. The Angular logo is the Angular team's, from github.com/angular/angular, under
   CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), as Angular's press kit provides it. It is not covered by the
