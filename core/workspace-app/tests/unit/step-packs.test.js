@@ -600,6 +600,16 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   assert.match(sp.detectPacks({ html: gfPage, headers: {} }, all).find((h) => h.pack.short === 'grafana').evidence, /window\.grafanaBootData =/, 'the boot data is the evidence');
   assert.deepStrictEqual(hits('<p>Our dashboards run on Grafana, the observability platform.</p>'), [], 'a page that names the app in its text');
   assert.deepStrictEqual(hits('<pre>window.grafanaBootData = { user: {} };</pre>'), [], 'the line in a code sample');
+  // NestJS (2026-11-28, read on 12.6.3 and 11.2.12, on Express and on Fastify): a front page no route has is Nest's
+  // own 404, in JSON, and nothing else. Express's own page for a path outside a global prefix (NestJS 12) says the
+  // same words in HTML, and is Express's, not Nest's; a page that quotes the answer, or another 404, is none.
+  const nestRoot = '{"message":"Cannot GET /","error":"Not Found","statusCode":404}';
+  assert.deepStrictEqual(hits(nestRoot), ['nestjs']);
+  assert.match(sp.detectPacks({ html: nestRoot, headers: {} }, all).find((h) => h.pack.short === 'nestjs').evidence, /Cannot GET \//, 'the 404 is the evidence');
+  assert.deepStrictEqual(hits('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /</pre>\n</body>\n</html>\n'), [], 'Express\'s own page');
+  assert.deepStrictEqual(hits('<pre>{"message":"Cannot GET /","error":"Not Found","statusCode":404}</pre>'), [], 'the answer quoted in a page');
+  assert.deepStrictEqual(hits('{"message":"Route GET:/ not found","error":"Not Found","statusCode":404}'), [], 'Fastify\'s own 404, which a Nest app never answers');
+  assert.deepStrictEqual(hits(nestRoot.replace('Cannot GET /', 'Product 99 not found')), [], 'a 404 of an app\'s own');
   assert.deepStrictEqual(hits('<html></html>', { 'x-powered-by': 'Craft CMS' }), ['craft-cms']);
   assert.deepStrictEqual(hits('<html><body>Hello</body></html>'), []);
 
