@@ -13,7 +13,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends git unzip curl 
   && php -m | grep -qx pcntl \
   && a2enmod rewrite headers expires \
   && mkdir -p /etc/mysql/conf.d && printf '[client]\nskip-ssl\n' > /etc/mysql/conf.d/webship.cnf \
-  && for b in mysql mariadb mysqldump mariadb-dump ; do printf '#!/bin/sh\nexec /usr/bin/%s "$@" --skip-ssl\n' "$b" > /usr/local/bin/$b && chmod 755 /usr/local/bin/$b ; done \
+  && for b in mysql mariadb mysqldump mariadb-dump ; do \
+       printf '%s\n' '#!/bin/sh' \
+         '# Written by the php stack (webship/workspace#1007): the stack database has no TLS. --skip-ssl goes after the' \
+         '# options about option files, which MariaDB reads only first (Drush gives its own --defaults-file), and before' \
+         '# all else the caller passes, -- and the names after it too (mysqldump -- <database> <table>).' \
+         'n=0' \
+         'for a in "$@" ; do case "$a" in --defaults-file=*|--defaults-extra-file=*|--defaults-group-suffix=*|--no-defaults|--print-defaults) n=$((n + 1)) ;; *) break ;; esac ; done' \
+         'i=0' \
+         'for a in "$@" ; do [ "$i" -eq "$n" ] && set -- "$@" --skip-ssl ; set -- "$@" "$a" ; shift ; i=$((i + 1)) ; done' \
+         '[ "$i" -eq "$n" ] && set -- "$@" --skip-ssl' \
+         "exec /usr/bin/$b \"\$@\"" > /usr/local/bin/$b && chmod 755 /usr/local/bin/$b ; \
+     done \
   && rm -rf /var/lib/apt/lists/*
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 # WP-CLI, at a release that is named: a platform's builder calls it as `ddev wp`. `less` is the pager its help asks for.
