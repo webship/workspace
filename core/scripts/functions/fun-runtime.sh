@@ -1663,12 +1663,20 @@ Listen ${port}
 </VirtualHost>
 APACHE
   # The database clients of the web container skip TLS: in /usr/local/sbin, before Lando's own in /usr/local/bin.
+  # --skip-ssl goes after the options about option files, which MariaDB reads only first, and before all else the caller
+  # passes, -- and the names after it too (webship/workspace#1007), as the php stack's wrappers do.
   cat > "${root}/.webship/runtime/lando-clients.sh" <<'SH'
-# Written by the Webship Workspace's lando runtime (webship/workspace#729), run as root when the app is built.
+# Written by the Webship Workspace's lando runtime (webship/workspace#729, #1007), run as root when the app is built.
 for b in mysql mariadb mysqldump mariadb-dump ; do
   case "${b}" in *dump) t=/usr/bin/mariadb-dump ;; *) t=/usr/bin/mariadb ;; esac
   [ -x "${t}" ] || continue
-  printf '#!/bin/sh\nexec %s "$@" --skip-ssl\n' "${t}" > "/usr/local/sbin/${b}"
+  printf '%s\n' '#!/bin/sh' \
+    'n=0' \
+    'for a in "$@" ; do case "$a" in --defaults-file=*|--defaults-extra-file=*|--defaults-group-suffix=*|--no-defaults|--print-defaults) n=$((n + 1)) ;; *) break ;; esac ; done' \
+    'i=0' \
+    'for a in "$@" ; do [ "$i" -eq "$n" ] && set -- "$@" --skip-ssl ; set -- "$@" "$a" ; shift ; i=$((i + 1)) ; done' \
+    '[ "$i" -eq "$n" ] && set -- "$@" --skip-ssl' \
+    "exec ${t} \"\$@\"" > "/usr/local/sbin/${b}"
   chmod +x "/usr/local/sbin/${b}"
 done
 SH

@@ -93,10 +93,53 @@ test('drush runs from the bin-dir of Composer: bin/ when the project says so, el
   }
 });
 
-test('the php stack: the database clients skip SSL even when a tool gives them its own defaults file', () => {
-  // Drush runs `mysql --defaults-file=<its own>`, which leaves /etc/mysql out; the stack's database has no TLS.
+/**
+ * Run the client wrappers a generator writes (the php stack's Dockerfile, Lando's lando-clients.sh) against stubs that
+ * print their arguments, one a line, and answer what each tool got for each command line asked.
+ */
+function wrappersOf(generator, paths) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ws-wrappers-'));
+  const out = path.join(dir, 'out'); const stub = path.join(dir, 'stub');
+  fs.mkdirSync(out); fs.mkdirSync(stub);
+  for (const t of ['mysql', 'mariadb', 'mysqldump', 'mariadb-dump']) {
+    fs.writeFileSync(path.join(stub, t), '#!/bin/sh\nfor a in "$@" ; do printf "%s\\n" "$a" ; done\n', { mode: 0o755 });
+  }
+  let script = generator;
+  for (const [from, to] of paths(out, stub)) script = script.split(from).join(to);
+  const made = spawnSync('sh', ['-c', script], { encoding: 'utf8' });
+  assert.strictEqual(made.status, 0, made.stderr);
+  const asked = (tool, args) => {
+    const r = spawnSync(path.join(out, tool), args, { encoding: 'utf8' });
+    assert.strictEqual(r.status, 0, r.stderr);
+    return r.stdout.split('\n').slice(0, -1);
+  };
+  return { asked, dir };
+}
+
+/** What every wrapper must do: --skip-ssl after the option-file options, before all else the caller passes. */
+function assertSkipSslPlaced(asked) {
+  for (const tool of ['mysql', 'mariadb', 'mysqldump', 'mariadb-dump']) {
+    assert.deepStrictEqual(asked(tool, []), ['--skip-ssl'], `${tool} alone`);
+    // Phorge's bin/storage dump: the names after -- are tables (webship/workspace#1007).
+    assert.deepStrictEqual(asked(tool, ['-uroot', '--', 'phabricator_user', 'user']), ['--skip-ssl', '-uroot', '--', 'phabricator_user', 'user'], `${tool} with names after --`);
+    // Drush's own defaults file, which MariaDB reads only as the first option.
+    assert.deepStrictEqual(asked(tool, ['--defaults-file=/tmp/drush.cnf', '-e', 'select 1 as "a b"']), ['--defaults-file=/tmp/drush.cnf', '--skip-ssl', '-e', 'select 1 as "a b"'], `${tool} with a defaults file`);
+    assert.deepStrictEqual(asked(tool, ['--no-defaults', '--defaults-group-suffix=_x', '-h', 'db']), ['--no-defaults', '--defaults-group-suffix=_x', '--skip-ssl', '-h', 'db'], `${tool} with two option-file options`);
+    assert.deepStrictEqual(asked(tool, ['--defaults-extra-file=/tmp/x.cnf']), ['--defaults-extra-file=/tmp/x.cnf', '--skip-ssl'], `${tool} with only an option-file option`);
+  }
+}
+
+test('the php stack: the database clients skip SSL, after the options about option files and before all else', () => {
+  // Drush runs `mysql --defaults-file=<its own>`, which leaves /etc/mysql out; the stack's database has no TLS. MariaDB
+  // reads the options about option files only first, and Phorge's dump passes `-- <database> <table>`.
   const dockerfile = fs.readFileSync(path.join(STACKS, 'php', 'Dockerfile'), 'utf8');
-  assert.match(dockerfile, /for b in mysql mariadb mysqldump mariadb-dump ; do printf '#!\/bin\/sh\\nexec \/usr\/bin\/%s "\$@" --skip-ssl\\n' "\$b" > \/usr\/local\/bin\/\$b/);
+  const start = dockerfile.indexOf('for b in mysql mariadb mysqldump mariadb-dump ; do');
+  const end = dockerfile.indexOf('done', dockerfile.indexOf('chmod 755 /usr/local/bin/$b', start)) + 'done'.length;
+  assert.ok(start > 0 && end > start, 'the Dockerfile writes the wrappers');
+  // Docker joins the lines a backslash continues; the RUN shell runs the rest.
+  const generator = dockerfile.slice(start, end).replace(/\\\n/g, '');
+  const { asked, dir } = wrappersOf(generator, (out, stub) => [['/usr/local/bin/', `${out}/`], ['/usr/bin/', `${stub}/`]]);
+  try { assertSkipSslPlaced(asked); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   assert.match(dockerfile, /PATH=\/var\/www\/html\/vendor\/bin:\/var\/www\/html\/bin:\$PATH/);
 });
 

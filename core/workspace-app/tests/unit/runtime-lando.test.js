@@ -236,6 +236,20 @@ test('the web container\'s database clients skip TLS, from a script the build ru
   assert.match(fs.readFileSync(path.join(p, '.lando.yml'), 'utf8'), /build_as_root:[\s\S]*- bash \/app\/\.webship\/runtime\/lando-clients\.sh/);
   const sh = fs.readFileSync(path.join(p, '.webship', 'runtime', 'lando-clients.sh'), 'utf8');
   assert.match(sh, /for b in mysql mariadb mysqldump mariadb-dump/);
-  assert.match(sh, /exec %s "\$@" --skip-ssl/);
   assert.match(sh, /\/usr\/local\/sbin\//, "before Lando's own clients on PATH");
+  // --skip-ssl after the options about option files, before all else the caller passes (webship/workspace#1007).
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'ws-lando-clients-'));
+  const stub = path.join(out, 'stub');
+  fs.mkdirSync(stub);
+  for (const t of ['mariadb', 'mariadb-dump']) fs.writeFileSync(path.join(stub, t), '#!/bin/sh\nfor a in "$@" ; do printf "%s\\n" "$a" ; done\n', { mode: 0o755 });
+  const made = spawnSync('bash', ['-c', sh.split('/usr/local/sbin/').join(`${out}/`).split('/usr/bin/').join(`${stub}/`)], { encoding: 'utf8' });
+  assert.strictEqual(made.status, 0, made.stderr);
+  const asked = (tool, args) => spawnSync(path.join(out, tool), args, { encoding: 'utf8' }).stdout.split('\n').slice(0, -1);
+  try {
+    for (const tool of ['mysql', 'mariadb', 'mysqldump', 'mariadb-dump']) {
+      assert.deepStrictEqual(asked(tool, ['--', 'db', 'table']), ['--skip-ssl', '--', 'db', 'table'], tool);
+      assert.deepStrictEqual(asked(tool, ['--defaults-file=/tmp/drush.cnf', '-e', 'select 1']), ['--defaults-file=/tmp/drush.cnf', '--skip-ssl', '-e', 'select 1'], tool);
+      assert.deepStrictEqual(asked(tool, []), ['--skip-ssl'], tool);
+    }
+  } finally { fs.rmSync(out, { recursive: true, force: true }); }
 });
