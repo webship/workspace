@@ -429,6 +429,12 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   assert.deepStrictEqual(hits('<a class="phabricator-main-menu-brand" href="/"><span class="phabricator-wordmark">Phorge</span></a>'), ['phorge']);
   assert.ok(!hits('<a href="https://we.phorge.it">Phorge</a>').includes('phorge'), 'a link to it is not the site');
   assert.ok(!hits('<link rel="stylesheet" href="/res/app/core.css">').includes('phorge'), 'another app\'s /res/ stylesheet');
+  // Bugzilla: every page sets its BUGZILLA object for its scripts, and has the common actions of its header (2026-12-03,
+  // read on the plugin's own Bugzilla 5.2 site); not a page that only links to Bugzilla, nor another app's link list.
+  assert.deepStrictEqual(hits('<script type="text/javascript">\n        var BUGZILLA = {\n          param: {'), ['bugzilla']);
+  assert.deepStrictEqual(hits('<ul class="links">\n<li><a href="./">Home</a></li>\n<li class="bz_common_actions"><a href="enter_bug.cgi">New</a>'), ['bugzilla']);
+  assert.ok(!hits('<a href="https://www.bugzilla.org">Bugzilla</a>').includes('bugzilla'), 'a link to it is not the site');
+  assert.ok(!hits('<ul class="links"><li><a href="/">Home</a></li></ul>').includes('bugzilla'), 'another app\'s link list');
   // Apache Superset: every page is its single-page app, a /static/assets/ stylesheet or manifest in the head and then
   // the app's root with its bootstrap data (2026-12-03, read in its templates at 6.1.0 and 5.0.0, and on the plugin's own
   // 6.1.0 site); not a page that only links to Superset, nor another app's root without Superset's assets.

@@ -48,6 +48,9 @@ names the file of each pack.
 - `mantisbt.png`: the logo MantisBT 2.29.0 ships without its words (`images/mantis_logo_notext.png`, GPL-2.0),
   unmodified (Simple Icons has no MantisBT icon). MantisBT and its logo are MantisBT's; it names the software the pack
   tests.
+- `bugzilla.png`: Bugzilla's own 64-pixel icon as its source ships it (`images/favicon.ico`), under Bugzilla's licence,
+  the Mozilla Public License 2.0 (Simple Icons has no Bugzilla icon). Bugzilla and its icon are the Mozilla
+  Foundation's; it names the software the pack tests.
 - `phorge.png`: the picture of Phorge's organisation on GitHub (github.com/phorgeit), its mark, unmodified (Simple
   Icons has no Phorge icon). Phorge and its mark are Phorge's; it names the software the pack tests.
 - `angular.svg`: the Angular icon, `adev/shared-docs/pipeline/tutorials/common/src/assets/angular.svg` of
