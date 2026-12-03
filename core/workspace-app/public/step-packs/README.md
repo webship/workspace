@@ -10,6 +10,10 @@ names the file of each pack.
 - `keycloak.svg`: Simple Icons 16.37.0, filled with the colour the set lists for the brand. Unlike most of the set,
   Simple Icons marks this icon as under the Linux Foundation's trademark usage guidelines rather than CC0-1.0; it is
   used only to name the platform the pack works with.
+- `superset.svg`: Simple Icons 16.37.0 (`apachesuperset`), filled with the colour the set lists for the brand. The set
+  lists this icon under the Apache-2.0 licence and the Apache Software Foundation's trademark guidelines
+  (https://www.apache.org/foundation/marks/); Apache Superset and its logo are the ASF's, and it is used only to name the
+  platform the pack tests.
 - `redmine.svg`: Simple Icons 16.37.0, filled with the colour the set lists for the brand. The set lists this icon
   under CC BY-SA 2.5, the Redmine logo's own licence (https://www.redmine.org/projects/redmine/wiki/logo); it is used
   only to name the platform the pack tests.
