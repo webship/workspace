@@ -71,7 +71,8 @@
         ["mantisbt", "MantisBT", "A builder for MantisBT sites with a sample project on the php stack; its issues as work items"],
         ["nestjs", "NestJS", "A builder for NestJS apps, from its command-line tool or a repository, on Node.js 24 in their own container"],
         ["phorge", "Phorge", "A builder for Phorge sites with a sample project and its workboard; its tasks as work items"],
-        ["superset", "Apache Superset", "A builder for Apache Superset apps, from its official image, its metadata in a PostgreSQL of its own"]
+        ["superset", "Apache Superset", "A builder for Apache Superset apps, from its official image, its metadata in a PostgreSQL of its own"],
+        ["bugzilla", "Bugzilla", "A builder for Bugzilla sites with a sample product; its bugs as work items"]
       ]
     },
     {
