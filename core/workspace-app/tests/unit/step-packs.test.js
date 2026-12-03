@@ -429,6 +429,12 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   assert.deepStrictEqual(hits('<a class="phabricator-main-menu-brand" href="/"><span class="phabricator-wordmark">Phorge</span></a>'), ['phorge']);
   assert.ok(!hits('<a href="https://we.phorge.it">Phorge</a>').includes('phorge'), 'a link to it is not the site');
   assert.ok(!hits('<link rel="stylesheet" href="/res/app/core.css">').includes('phorge'), 'another app\'s /res/ stylesheet');
+  // Flask: the tutorial app (Flaskr) the pack tests, whose every page is titled "<page> - Flaskr" (2026-12-03, read in its
+  // base template at 3.1.3 and 2.3.3); a Flask app of its own makes no mark of the framework in its pages, so it is not
+  // suggested. Not a page that only names Flaskr, nor another app's title.
+  assert.deepStrictEqual(hits('<!doctype html>\n<title>Posts - Flaskr</title>\n<link rel="stylesheet" href="/static/style.css">'), ['flask']);
+  assert.ok(!hits('<p>Read the Flaskr tutorial.</p>').includes('flask'), 'a page that only names it');
+  assert.ok(!hits('<title>Posts - My blog</title>').includes('flask'), 'another app\'s title');
   // Bugzilla: every page sets its BUGZILLA object for its scripts, and has the common actions of its header (2026-12-03,
   // read on the plugin's own Bugzilla 5.2 site); not a page that only links to Bugzilla, nor another app's link list.
   assert.deepStrictEqual(hits('<script type="text/javascript">\n        var BUGZILLA = {\n          param: {'), ['bugzilla']);
