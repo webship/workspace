@@ -429,6 +429,13 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   assert.deepStrictEqual(hits('<a class="phabricator-main-menu-brand" href="/"><span class="phabricator-wordmark">Phorge</span></a>'), ['phorge']);
   assert.ok(!hits('<a href="https://we.phorge.it">Phorge</a>').includes('phorge'), 'a link to it is not the site');
   assert.ok(!hits('<link rel="stylesheet" href="/res/app/core.css">').includes('phorge'), 'another app\'s /res/ stylesheet');
+  // Apache Superset: every page is its single-page app, a /static/assets/ stylesheet or manifest in the head and then
+  // the app's root with its bootstrap data (2026-12-03, read in its templates at 6.1.0 and 5.0.0, and on the plugin's own
+  // 6.1.0 site); not a page that only links to Superset, nor another app's root without Superset's assets.
+  assert.deepStrictEqual(hits('<link rel="manifest" href="/static/assets/pwa-manifest.json?v=4"></head><body><div id="app" data-bootstrap="{&#34;common&#34;: {}}">'), ['superset']);
+  assert.deepStrictEqual(hits('<link rel="stylesheet" href="/static/assets/theme.abc123.entry.css">\n<div id="app" data-bootstrap="{}">'), ['superset']);
+  assert.ok(!hits('<a href="https://superset.apache.org">Apache Superset</a>').includes('superset'), 'a link to it is not the site');
+  assert.ok(!hits('<div id="app" data-bootstrap="{}"></div>').includes('superset'), 'another app\'s root without its assets');
   // Wekan: every page loads the stylesheets of Wekan's own Meteor packages, the sign-in form a visitor gets included
   // (2026-11-26, read on the plugin's own Wekan 13.33 site); not a page that only links to wekan.fi, the word in a
   // description, nor another Meteor app's packages.
