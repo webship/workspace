@@ -235,6 +235,157 @@ function rt_serve() {
   ( cd "${root}" && ddev config > /dev/null ) ;
 }
 
+# Memory limits of a project's containers, on every runtime (webship/workspace#1044). A plugin sets one per service,
+# after `ddev config` (as it sets its stack or its server):
+#   rt_memory <service> <size> [<root>]     e.g. rt_memory web 512m ; rt_memory worker 1g
+# <service> is web, db, mail, daemons or a service of rt_service; <size> is <n>m or <n>g (MiB, GiB, as Docker reads
+# them), at least 64m. The plugin's values are kept in the project (the x-webship block's `memory:`, or
+# .ddev/webship-memory.conf on DDEV); a person's `memory:` in the plugin's settings (core/config/plugin.<platform>.settings.yml,
+# the same "web=1g worker=2g" form) wins per service, and `<service>=none` takes a limit away. What applies becomes:
+#   Docker Compose, Podman: mem_limit and memswap_limit (no swap above it) on the service in compose.yaml;
+#   Kubernetes: resources.limits.memory on the service's container, and requests.memory at a quarter of it (at least
+#     64Mi), so a project still fits a small node beside the system's pods;
+#   DDEV: .ddev/docker-compose.webship-memory.yaml, the layer's own file: a plugin's own compose files stay as they are.
+# A project with none set gets what it got before: nothing is written. Every config and every start writes the limits
+# again from the plugin's values and the settings, and a start says which apply ("memory: web=512m").
+RT_MEMORY_MARK='# memory limit (rt_memory, webship/workspace#1044)'
+
+# Is a size one rt_memory takes: <n>m or <n>g, at least 64m?
+function rt_memory_size_ok() { [[ "${1:-}" =~ ^[1-9][0-9]{0,6}[mg]$ ]] && [ "$(rt_memory_mib "$1")" -ge 64 ] ; }
+
+# A size in MiB.
+function rt_memory_mib() { local n="${1%?}" ; case "${1: -1}" in g) echo $(( n * 1024 )) ;; *) echo "${n}" ;; esac ; }
+
+# The settings' `memory:` of a plugin (core/config/plugin.<platform>.settings.yml), or nothing.
+function rt_memory_setting() {
+  local platform="${1:-}" f ;
+  [[ "${platform}" =~ ^[a-z0-9][a-z0-9-]*$ ]] || return 0 ;
+  f="${WORKSPACE_CONFIG:-${WORKSPACE_ROOT:-}/core/config}/plugin.${platform}.settings.yml" ;
+  [ -f "${f}" ] || return 0 ;
+  sed -n 's/^memory:[[:space:]]*//p' "${f}" | head -1 | sed 's/[[:space:]]*#.*$//' | tr -d "\"'" ;
+}
+
+# The limits that apply: the plugin's ("svc=size …"), then the person's, which win per service; none takes one away.
+# A value that is no size is left out, and said.
+function rt_memory_merge() {
+  local e k v out="" ; local -A m=() ; local order=() ;
+  for e in $1 $2 ; do
+    k="${e%%=*}" ; v="${e#*=}" ;
+    { [[ "${k}" =~ ^[a-z][a-z0-9-]{0,30}$ ]] && [ "${e}" != "${k}" ] ; } || { echo "memory: '${e}' is not <service>=<size>: left out." >&2 ; continue ; } ;
+    [ -n "${m[${k}]+x}" ] || order+=("${k}") ;
+    m[${k}]="${v}" ;
+  done
+  for k in "${order[@]}" ; do
+    v="${m[${k}]}" ; [ "${v}" = none ] && continue ;
+    rt_memory_size_ok "${v}" || { echo "memory: ${k}=${v} is not a size (<n>m or <n>g, at least 64m): left out." >&2 ; continue ; } ;
+    out="${out:+${out} }${k}=${v}" ;
+  done
+  echo "${out}" ;
+}
+
+# The plugin of a DDEV project the settings are read for: the one whose .ddev/config.<name>.yaml it carries and whose
+# settings file the workspace has.
+function rt_memory_ddev_platform() {
+  local f p ;
+  for f in "$1"/.ddev/config.*.yaml ; do
+    [ -f "${f}" ] || continue ; p="$(basename "${f}" .yaml)" ; p="${p#config.}" ;
+    [ -f "${WORKSPACE_CONFIG:-${WORKSPACE_ROOT:-}/core/config}/plugin.${p}.settings.yml" ] && { echo "${p}" ; return 0 ; } ;
+  done
+}
+
+# The limits that apply to a project, "svc=size …" (nothing when none).
+function rt_memory_effective() {
+  local root="$1" rt="${2:-}" ;
+  if [ "${rt}" = ddev ] ; then
+    rt_memory_merge "$(cat "${root}/.ddev/webship-memory.conf" 2>/dev/null)" "$(rt_memory_setting "$(rt_memory_ddev_platform "${root}")")" ;
+  else
+    rt_memory_merge "$(rt_meta memory "${root}")" "$(rt_memory_setting "$(rt_meta platform "${root}")")" ;
+  fi
+}
+
+# compose.yaml with the limits that apply: the layer's own lines first taken away, so writing them again changes nothing.
+function rt_memory_compose() {
+  local root="$1" eff ; eff="$(rt_memory_effective "${root}")" ;
+  [ -f "${root}/compose.yaml" ] || return 0 ;
+  grep -qF "${RT_MEMORY_MARK}" "${root}/compose.yaml" && sed -i "\\|${RT_MEMORY_MARK}|{N;N;d}" "${root}/compose.yaml" ;
+  [ -n "${eff}" ] || return 0 ;
+  awk -v eff="${eff}" -v mark="${RT_MEMORY_MARK}" '
+    BEGIN { n = split(eff, e, " "); for (i = 1; i <= n; i++) { split(e[i], kv, "="); size[kv[1]] = kv[2] } }
+    /^services:$/ { inside = 1 ; print ; next }
+    inside && /^[^ #]/ { inside = 0 }
+    { print }
+    inside && match($0, /^  [a-z][a-z0-9-]*:$/) {
+      s = substr($0, 3, length($0) - 3) ;
+      if (s in size) printf "    %s\n    mem_limit: %s\n    memswap_limit: %s\n", mark, size[s], size[s]
+    }' "${root}/compose.yaml" > "${root}/compose.yaml.memory" && mv "${root}/compose.yaml.memory" "${root}/compose.yaml" ;
+}
+
+# The project's Kubernetes manifests with the limits that apply, on the container of each service's Deployment.
+function rt_memory_k8s() {
+  local root="$1" eff f ; eff="$(rt_memory_effective "${root}")" ;
+  for f in "${root}"/k8s/*.yaml ; do
+    [ -f "${f}" ] || continue ;
+    grep -qF "${RT_MEMORY_MARK}" "${f}" && sed -i "\\|${RT_MEMORY_MARK}|{N;N;N;d}" "${f}" ;
+    [ -n "${eff}" ] || continue ;
+    awk -v eff="${eff}" -v mark="${RT_MEMORY_MARK}" '
+      BEGIN { n = split(eff, e, " ");
+        for (i = 1; i <= n; i++) {
+          split(e[i], kv, "="); v = kv[2]; mib = substr(v, 1, length(v) - 1) + 0; if (substr(v, length(v)) == "g") mib *= 1024;
+          lim[kv[1]] = (mib % 1024 == 0) ? (mib / 1024) "Gi" : mib "Mi";
+          r = int(mib / 4); if (r < 64) r = 64; req[kv[1]] = r "Mi" } }
+      { print }
+      pending != "" && /^          image: / {
+        printf "          %s\n          resources:\n            limits: {memory: %s}\n            requests: {memory: %s}\n", mark, lim[pending], req[pending]
+      }
+      { pending = "" }
+      match($0, /^        - name: [a-z][a-z0-9-]*$/) { s = substr($0, 17); if (s in lim) pending = s }
+    ' "${f}" > "${f}.memory" && mv "${f}.memory" "${f}" ;
+  done
+}
+
+# A DDEV project's own file of the limits that apply (.ddev/docker-compose.webship-memory.yaml), or none: the layer
+# never writes into a plugin's own compose files.
+function rt_memory_ddev() {
+  local root="$1" eff e ; eff="$(rt_memory_effective "${root}" ddev)" ;
+  local f="${root}/.ddev/docker-compose.webship-memory.yaml" ;
+  if [ -z "${eff}" ] ; then rm -f "${f}" ; return 0 ; fi
+  {
+    echo "# Written by the Webship Workspace (rt_memory, webship/workspace#1044): the memory limits of the project's"
+    echo "# containers, from its plugin's values and the plugin's settings (memory:). Written again on every start."
+    echo "services:"
+    for e in ${eff} ; do printf '  %s:\n    mem_limit: %s\n    memswap_limit: %s\n' "${e%%=*}" "${e#*=}" "${e#*=}" ; done
+  } > "${f}" ;
+}
+
+# The limits that apply, said once at a start: "memory: web=512m" (nothing when none).
+function rt_memory_say() { [ -n "${1:-}" ] && echo "memory: $1" ; return 0 ; }
+
+# A DDEV project's limits written again and said, before `ddev start` (the dashboard's Start runs it).
+function rt_memory_ddev_refresh() {
+  local root="${1:-$PWD}" ;
+  [ -f "${root}/.ddev/webship-memory.conf" ] || [ -f "${root}/.ddev/docker-compose.webship-memory.yaml" ] || return 0 ;
+  rt_memory_ddev "${root}" && rt_memory_say "$(rt_memory_effective "${root}" ddev)" ;
+}
+
+function rt_memory() {
+  local service="${1:-}" size="${2:-}" found root rt cur e out="" seen="" ;
+  [[ "${service}" =~ ^[a-z][a-z0-9-]{0,30}$ ]] || { echo "rt_memory: a service, please (web, db, mail, daemons, or one of rt_service)." >&2 ; return 1 ; } ;
+  rt_memory_size_ok "${size}" || { echo "rt_memory: ${service}: a size, please: <n>m or <n>g, at least 64m (not '${size}')." >&2 ; return 1 ; } ;
+  found="$(rt_find_project "${3:-$PWD}")" || { echo "rt_memory: no project in ${3:-$PWD} (run it after 'ddev config')." >&2 ; return 1 ; } ;
+  rt="${found%% *}" ; root="${found#* }" ;
+  case "${rt}" in lando|docksal) echo "rt_memory: ${service}=${size} is not set on ${rt} yet (DDEV, Docker Compose, Podman and Kubernetes only, #1044)." >&2 ; return 0 ;; esac
+  if [ "${rt}" = ddev ] ; then cur="$(cat "${root}/.ddev/webship-memory.conf" 2>/dev/null)" ; else cur="$(rt_meta memory "${root}")" ; fi
+  for e in ${cur} ; do
+    if [ "${e%%=*}" = "${service}" ] ; then out="${out:+${out} }${service}=${size}" ; seen=1 ; else out="${out:+${out} }${e}" ; fi
+  done
+  [ -n "${seen}" ] || out="${out:+${out} }${service}=${size}" ;
+  if [ "${rt}" = ddev ] ; then
+    echo "${out}" > "${root}/.ddev/webship-memory.conf" && rt_memory_ddev "${root}" ;
+  else
+    rt_meta_set memory "\"${out}\"" "${root}" && ( cd "${root}" && ddev config > /dev/null ) ;
+  fi
+}
+
 # A service of the project's own beside its web server and database, on another runtime than DDEV (#900): a cache,
 # a queue, a store. Kept in .webship/runtime/services/<name>.yaml, which every `ddev config` writes into compose.yaml
 # (Docker Compose, Podman) and into the project's Kubernetes manifests, so it stays as the project is written again.
@@ -405,6 +556,8 @@ function ddev() {
     ''|ddev)
       # DDEV's import, through the core's own steps around it for a database on PostgreSQL (#968, fun-project-db.sh).
       if [ "${1:-}" = import-db ] && declare -F rt_ddev_import_db > /dev/null ; then shift ; rt_ddev_import_db "$@" ; return $? ; fi
+      # A start writes the project's memory limits again from its plugin's values and settings, and says them (#1044).
+      case "${1:-}" in start|restart) local found ; found="$(rt_find_project 2>/dev/null)" && [ "${found%% *}" = ddev ] && rt_memory_ddev_refresh "${found#* }" ;; esac
       rt_ddev_config_args "$@" ; command ddev "${RT_DDEV_ARGS[@]}" ;;
     docker|podman) rt_compose "${rt}" "$@" ;;
     kubernetes) rt_k8s "$@" ;;
@@ -625,7 +778,8 @@ x-webship:${platform:+
   database: "${db}"
   port: ${port}${mail_port:+
   mail_port: ${mail_port}}${daemons:+
-  daemons: ${daemons}}
+  daemons: ${daemons}}${RT_MEMORY:+
+  memory: \"${RT_MEMORY}\"}
 services:
 $(if [ "${stack}" = generic ] ; then rt_compose_generic_web "${rt}" "${name}" "${port}" "$(rt_stack_image "${lang}" "${lang_version}")" "${serve_port:-8000}" "${userns}" "${db}" "${db_wait}" "${root}" ; else cat <<WEB
   web:
@@ -664,6 +818,8 @@ YAML
   elif [ "${db}" = none ] ; then
     sed -i -e '/^services:$/,/^  mail:$/{/^$/d}' -e '/^volumes:$/,$d' "${root}/compose.yaml" ;
   fi
+  # The memory limits that apply (rt_memory, #1044): nothing for a project that has none.
+  rt_memory_compose "${root}" ;
   return 0 ;
 }
 
@@ -1037,7 +1193,9 @@ function rt_compose() {
       # The tasks beside the web server (rt_daemon) stay too, and a generic stack's language and server (#841).
       local daemons stack ; daemons="$( [ -f "${root}/compose.yaml" ] && rt_meta daemons "${root}" )" ;
       stack="$( [ -f "${root}/compose.yaml" ] && rt_meta stack "${root}" )" ;
-      local RT_STACK_LANG RT_STACK_VERSION RT_SERVE_PORT RT_DB_WAIT RT_SERVE_GRACE RT_SERVE_PATIENCE ;
+      local RT_STACK_LANG RT_STACK_VERSION RT_SERVE_PORT RT_DB_WAIT RT_SERVE_GRACE RT_SERVE_PATIENCE RT_MEMORY ;
+      # The plugin's memory limits (rt_memory, #1044) stay too.
+      RT_MEMORY="$( [ -f "${root}/compose.yaml" ] && rt_meta memory "${root}" )" ;
       if [ -f "${root}/compose.yaml" ] ; then
         RT_STACK_LANG="$(rt_meta language "${root}")" ; RT_STACK_VERSION="$(rt_meta language_version "${root}")" ; RT_SERVE_PORT="$(rt_meta serve_port "${root}")" ;
         RT_DB_WAIT="$(rt_meta db_wait "${root}")" ; RT_SERVE_GRACE="$(rt_meta serve_grace "${root}")" ; RT_SERVE_PATIENCE="$(rt_meta serve_patience "${root}")" ;
@@ -1054,7 +1212,7 @@ function rt_compose() {
           --webserver-type=generic) stack=generic ;; --webserver-type=*) stack=php ;;
         esac
       done
-      RT_STACK_LANG="${RT_STACK_LANG}" RT_STACK_VERSION="${RT_STACK_VERSION}" RT_SERVE_PORT="${RT_SERVE_PORT}" RT_DB_WAIT="${RT_DB_WAIT}" RT_SERVE_GRACE="${RT_SERVE_GRACE}" RT_SERVE_PATIENCE="${RT_SERVE_PATIENCE}" \
+      RT_STACK_LANG="${RT_STACK_LANG}" RT_STACK_VERSION="${RT_STACK_VERSION}" RT_SERVE_PORT="${RT_SERVE_PORT}" RT_DB_WAIT="${RT_DB_WAIT}" RT_SERVE_GRACE="${RT_SERVE_GRACE}" RT_SERVE_PATIENCE="${RT_SERVE_PATIENCE}" RT_MEMORY="${RT_MEMORY}" \
         rt_compose_write "${rt}" "${root}" "${name:-$(basename "${root}")}" "${type:-php}" "${docroot}" "${php:-8.3}" "${db:-10.11}" "${port:-$(rt_free_port)}" "${platform}" "${mail_port:-$(rt_free_port)}" "${daemons}" "${stack:-php}" || return 1 ;
       # What was written, as it is: a generic stack has no PHP, and the database is the project's (#890).
       if [ "${stack:-php}" = generic ] ; then
@@ -1066,6 +1224,8 @@ function rt_compose() {
       [ -n "${root}" ] || { echo "No ${rt} project here." >&2 ; return 1 ; } ;
       # A restart stops what runs first: `up` alone leaves running containers as they are.
       [ "${verb}" = restart ] && { rt_dc "${rt}" "${root}" stop || return 1 ; } ;
+      # The memory limits again, from the plugin's values and its settings as they are now, and said (#1044).
+      rt_memory_compose "${root}" ; rt_memory_say "$(rt_memory_effective "${root}")" ;
       rt_dc "${rt}" "${root}" up -d --build --wait || return 1 ;
       case "$(rt_meta type "${root}")" in drupal*) rt_drupal_settings "${root}" ;; esac ;
       echo "Running on ${rt}: $(rt_url "${root}")" ;;
@@ -1573,6 +1733,7 @@ function rt_k8s() {
       # No port of this machine on Kubernetes: the address is the node's, which a pod reaches as it is.
       sed -i '/^      # The site.s own port, also inside the container/,/^      WEBSHIP_PORT: /d' "${root}/compose.yaml" ;
       rt_k8s_write "${root}" || return 1 ;
+      rt_memory_k8s "${root}" ;
       echo "Wrote compose.yaml and k8s/ for kubernetes ($(rt_kctx)): $(rt_url "${root}")" ;;
     start|restart)
       [ -n "${root}" ] || { echo "No kubernetes project here." >&2 ; return 1 ; } ;
@@ -1584,6 +1745,8 @@ function rt_k8s() {
         docker build -q -t "webship-${name}-web" --build-arg PHP_VERSION="$(rt_meta php "${root}")" --build-arg BASE_IMAGE="$(rt_stack_image "$(rt_meta language "${root}")" "$(rt_meta language_version "${root}")")" --build-arg UID="$(id -u)" --build-arg GID="$(id -g)" "${root}/.webship/runtime" > /dev/null || return 1 ;
         case "$(rt_kctx)" in kind-*) kind load docker-image "webship-${name}-web" --name "${RT_KIND_CLUSTER}" > /dev/null || return 1 ;; esac ;
       fi
+      # The memory limits again, from the plugin's values and its settings as they are now, and said (#1044).
+      rt_memory_k8s "${root}" ; rt_memory_say "$(rt_memory_effective "${root}")" ;
       rt_kubectl apply -k "${root}/k8s" > /dev/null || return 1 ;
       [ "${verb}" = restart ] && rt_kubectl -n "${ns}" rollout restart deploy/web > /dev/null ;
       rt_kubectl -n "${ns}" scale deploy --all --replicas=1 > /dev/null ;

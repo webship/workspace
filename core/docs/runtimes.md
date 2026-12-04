@@ -160,6 +160,40 @@ RabbitMQ took 120 MiB. RabbitMQ 3.13 does not size itself this way. `--nofile 65
 
 A project without services is written exactly as before.
 
+## Memory limits
+
+A plugin can cap the memory of its project's containers on every runtime (webship/workspace#1044). It calls, after
+`ddev config` (as it sets its stack or its server):
+
+```bash
+rt_memory <service> <size>      # rt_memory web 512m ; rt_memory worker 1g
+```
+
+`<service>` is `web`, `db`, `mail`, `daemons` or a service of `rt_service`. `<size>` is `<n>m` or `<n>g` (MiB or GiB,
+as Docker reads them), at least `64m`; anything else is refused before anything is written. The plugin's values are
+kept in the project: the `memory:` key of the `x-webship` block, or `.ddev/webship-memory.conf` on DDEV.
+
+| Runtime | What a limit becomes |
+| --- | --- |
+| Docker Compose, Podman | `mem_limit: <size>` and `memswap_limit: <size>` (no swap above it) on the service in `compose.yaml` |
+| Kubernetes | `resources.limits.memory` on the service's container, and `resources.requests.memory` at a quarter of it, at least `64Mi` |
+| DDEV | `.ddev/docker-compose.webship-memory.yaml`, the layer's own file, with the same two keys; a plugin's own compose files stay as they are |
+| Lando, Docksal | Not yet: `rt_memory` says so and the build goes on |
+
+The requests at a quarter of the limit let a project fit a small node, a local kind cluster's, beside the system's
+pods. A cluster in production may want the requests equal to the limits, so the scheduler reserves the whole of them;
+that is a later setting, if anyone needs it.
+
+**A person's own limits.** The key `memory:` in the plugin's settings file (`core/config/plugin.<platform>.settings.yml`,
+the plugin's tab in Settings) takes the same form and wins per service: `memory: "web=1g"`. `<service>=none` takes that
+service's limit away. A start (the row's Start, `ddev start`, a restart) writes the limits again from the plugin's
+values and the settings as they are then, and says once which apply: `memory: web=1g`.
+
+Examples: Meilisearch, light, caps its server at `512m` (`rt_memory web 512m`). Twenty's server needs `2g`, and its
+worker, a service of its own, `1g` (`rt_memory web 2g ; rt_memory worker 1g`).
+
+A project with no limit set is written exactly as before: no key, no line, no file.
+
 ## In the dashboard
 
 A site on Docker Compose, Podman, Kubernetes, Lando or Docksal has the row a DDEV project has. Its card shows **Running** or **Stopped** (the chip is the switch), links to the site's own address, and carries a **DOCKER**, **PODMAN**, **K8S**, **LANDO** or **DOCKSAL** menu where the DDEV menu sits: start, stop, restart, describe, the web logs, a shell in the web container, export the database, back up, delete the containers (or the namespace) and remove the project. Each entry runs as a screen session, like the DDEV menu's.

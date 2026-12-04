@@ -54,10 +54,14 @@ async function ddev_start({ form, res, send, workspace, pathname }) {
     const verb = pathname === '/actions/ddev-start' ? 'start' : 'stop';
     // `ddev start` accepts -y (skip confirmation); `ddev stop` has no such flag.
     const args = verb === 'start' ? ['start', '-y'] : ['stop'];
+    // A start goes through the runtime layer's `ddev` (core/scripts/runtime-verb.sh): on a DDEV project it is DDEV's
+    // own start, after the project's memory limits are written again from its plugin's values and settings and said
+    // ("memory: web=512m", webship/workspace#1044). A stop is DDEV's, as it was.
+    const line = verb === 'start' ? (verbLine(args) || `ddev ${args.join(' ')}`) : `ddev ${args.join(' ')}`;
     // Both verbs recreate the shared ddev-router, so they take the router lock: five
     // concurrent starts is what left the machine with no router and every workspace URL
     // dead. See serialiseRouter() in ../ddev.js.
-    const cmdLine = serialiseRouter(`ddev ${args.join(' ')}`);
+    const cmdLine = serialiseRouter(line);
     const started = watchedIfItChangesState(await startInScreen({ workspace, project: projectName, projectDir, verb, cmdLine, label: `ddev ${verb}` }), true);
     return send(screenStartedHtml(started, `ddev ${verb}`, projectName), started.ok ? 200 : (started.already ? 409 : 500));
 }
