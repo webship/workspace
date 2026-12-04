@@ -449,6 +449,11 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   assert.deepStrictEqual(hits('<link rel="stylesheet" href="client/css/espo/espo.css?r=1796365307" id=\'main-stylesheet\'>'), ['espocrm']);
   assert.deepStrictEqual(hits('<script src="client/lib/espo.js?r=1796362663" data-base-path=""></script>'), ['espocrm']);
   assert.ok(!hits('<a href="https://www.espocrm.com">EspoCRM</a>').includes('espocrm'), 'a link to it is not the site');
+  // SuiteCRM 8: every page it serves, its login page too, links the suite8 theme's favicon from dist/themes/suite8/
+  // (2026-12-04, read on the plugin's own SuiteCRM 8.10.2 site); not a page that only links to it.
+  assert.deepStrictEqual(hits('<link rel="icon" type="image/x-icon" href="dist/themes/suite8/images/favicon.ico">'), ['suitecrm']);
+  assert.ok(!hits('<a href="https://suitecrm.com">SuiteCRM</a>').includes('suitecrm'), 'a link to it is not the site');
+  assert.ok(!hits('<img src="dist/themes/suite8/images/favicon.ico">').includes('suitecrm'), 'an image, not the page icon');
   // Request Tracker: every page loads its squished stylesheet from /NoAuth/css/<theme>/, and sets RT.CurrentUser for its
   // scripts (2026-12-04, read on the plugin's own RT 6.0.4 site, its login page too); not a page that only links to it,
   // nor another app's /NoAuth/ path or RT variable.
