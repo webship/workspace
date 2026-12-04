@@ -77,7 +77,8 @@
         ["request-tracker", "Request Tracker", "A builder for Request Tracker sites with a sample queue; its tickets as work items"],
         ["vaultwarden", "Vaultwarden", "A builder for Vaultwarden password managers from the official image, served over HTTPS"],
         ["osticket", "osTicket", "A builder for osTicket helpdesks with sample departments and tickets; its tickets as work items"],
-        ["freescout", "FreeScout", "A builder for FreeScout help desks with sample mailboxes; its conversations as work items"]
+        ["freescout", "FreeScout", "A builder for FreeScout help desks with sample mailboxes; its conversations as work items"],
+        ["espocrm", "EspoCRM", "A builder for EspoCRM with sample teams, roles and cases; its cases as work items"]
       ]
     },
     {
