@@ -80,7 +80,8 @@
         ["freescout", "FreeScout", "A builder for FreeScout help desks with sample mailboxes; its conversations as work items"],
         ["espocrm", "EspoCRM", "A builder for EspoCRM with sample teams, roles and cases; its cases as work items"],
         ["express", "Express", "A builder for Express apps: the Webship demo app or one from a repository, on Node.js 24"],
-        ["meilisearch", "Meilisearch", "A builder for the Meilisearch search engine with its dashboard; its dumps for backup and restore"]
+        ["meilisearch", "Meilisearch", "A builder for the Meilisearch search engine with its dashboard; its dumps for backup and restore"],
+        ["suitecrm", "SuiteCRM", "A builder for SuiteCRM 8 with sample security groups, roles and cases; its cases as work items"]
       ]
     },
     {
