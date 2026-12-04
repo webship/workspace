@@ -54,6 +54,9 @@ names the file of each pack.
 - `request-tracker.svg`: Request Tracker's own small logo as its source ships it
   (`share/static/images/request-tracker-small-logo.svg`), under RT's licence, the GNU GPL 2.0 (Simple Icons has no
   Request Tracker icon). Request Tracker and its logo are Best Practical Solutions'; it names the software the pack tests.
+- `freescout.png`: FreeScout's own logo as its pages show it (`public/img/logo-300.png` of FreeScout's source), under
+  FreeScout's licence, the GNU AGPL 3.0 (Simple Icons has no FreeScout icon). FreeScout and its logo are FreeScout's; it
+  names the software the pack tests.
 - `osticket.png`: osTicket's own logo as its staff panel shows it (`scp/images/ost-logo.png` of osTicket's source),
   under osTicket's licence, the GNU GPL 2.0 (Simple Icons has no osTicket icon). osTicket and its logo are Enhancesoft's;
   it names the software the pack tests.
