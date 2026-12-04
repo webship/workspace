@@ -678,6 +678,12 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   // the application in <meta name="application-name" content="Jellyfin">; a page that names it in its text is none.
   assert.deepStrictEqual(hits('<meta name="application-name" content="Jellyfin">'), ['jellyfin']);
   assert.deepStrictEqual(hits('<p>Stream your films with Jellyfin.</p>'), [], 'a page that names it');
+  // Ruby on Rails (2026-12-04, read on the plugin's own Rails 8.1 and 8.0 apps): the application layout Rails generates
+  // carries <meta name="csrf-param" content="authenticity_token"> (csrf_meta_tags); Laravel's csrf-token meta alone, or
+  // a page that names Rails, is none.
+  assert.deepStrictEqual(hits('<meta name="csrf-param" content="authenticity_token" />\n<meta name="csrf-token" content="x" />'), ['rails']);
+  assert.deepStrictEqual(hits('<meta name="csrf-token" content="x">'), [], 'a csrf-token meta alone');
+  assert.deepStrictEqual(hits('<p>Built with Ruby on Rails.</p>'), [], 'a page that names it');
   // Meilisearch (2026-12-04, read on the plugin's own v1.59.0 site in development mode): its front page is the engine's
   // own dashboard, titled "Mini-dashboard | Meilisearch". In production mode the engine serves no dashboard, so such a
   // site is not recognised; a page that names the engine is none.
