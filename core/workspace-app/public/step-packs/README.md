@@ -51,6 +51,9 @@ names the file of each pack.
 - `bugzilla.png`: Bugzilla's own 64-pixel icon as its source ships it (`images/favicon.ico`), under Bugzilla's licence,
   the Mozilla Public License 2.0 (Simple Icons has no Bugzilla icon). Bugzilla and its icon are the Mozilla
   Foundation's; it names the software the pack tests.
+- `request-tracker.svg`: Request Tracker's own small logo as its source ships it
+  (`share/static/images/request-tracker-small-logo.svg`), under RT's licence, the GNU GPL 2.0 (Simple Icons has no
+  Request Tracker icon). Request Tracker and its logo are Best Practical Solutions'; it names the software the pack tests.
 - `phorge.png`: the picture of Phorge's organisation on GitHub (github.com/phorgeit), its mark, unmodified (Simple
   Icons has no Phorge icon). Phorge and its mark are Phorge's; it names the software the pack tests.
 - `angular.svg`: the Angular icon, `adev/shared-docs/pipeline/tutorials/common/src/assets/angular.svg` of

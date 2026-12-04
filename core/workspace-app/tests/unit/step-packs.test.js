@@ -429,6 +429,13 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   assert.deepStrictEqual(hits('<a class="phabricator-main-menu-brand" href="/"><span class="phabricator-wordmark">Phorge</span></a>'), ['phorge']);
   assert.ok(!hits('<a href="https://we.phorge.it">Phorge</a>').includes('phorge'), 'a link to it is not the site');
   assert.ok(!hits('<link rel="stylesheet" href="/res/app/core.css">').includes('phorge'), 'another app\'s /res/ stylesheet');
+  // Request Tracker: every page loads its squished stylesheet from /NoAuth/css/<theme>/, and sets RT.CurrentUser for its
+  // scripts (2026-12-04, read on the plugin's own RT 6.0.4 site, its login page too); not a page that only links to it,
+  // nor another app's /NoAuth/ path or RT variable.
+  assert.deepStrictEqual(hits('<link rel="stylesheet" href="/NoAuth/css/elevator/squished-b69dad65a3c96f73ad0e4ccad3400d0b.css" type="text/css" media="all" />'), ['request-tracker']);
+  assert.deepStrictEqual(hits('<script>\nRT.CurrentUser = {};\n</script>'), ['request-tracker']);
+  assert.ok(!hits('<a href="https://bestpractical.com/request-tracker">Request Tracker</a>').includes('request-tracker'), 'a link to it is not the site');
+  assert.ok(!hits('<link rel="stylesheet" href="/NoAuth/css/site.css">').includes('request-tracker'), 'another app\'s /NoAuth/ stylesheet');
   // Flask: the tutorial app (Flaskr) the pack tests, whose every page is titled "<page> - Flaskr" (2026-12-03, read in its
   // base template at 3.1.3 and 2.3.3); a Flask app of its own makes no mark of the framework in its pages, so it is not
   // suggested. Not a page that only names Flaskr, nor another app's title.

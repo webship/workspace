@@ -73,7 +73,8 @@
         ["phorge", "Phorge", "A builder for Phorge sites with a sample project and its workboard; its tasks as work items"],
         ["superset", "Apache Superset", "A builder for Apache Superset apps, from its official image, its metadata in a PostgreSQL of its own"],
         ["bugzilla", "Bugzilla", "A builder for Bugzilla sites with a sample product; its bugs as work items"],
-        ["flask", "Flask", "A builder for Flask apps, the tutorial app or one from a repository, served by gunicorn"]
+        ["flask", "Flask", "A builder for Flask apps, the tutorial app or one from a repository, served by gunicorn"],
+        ["request-tracker", "Request Tracker", "A builder for Request Tracker sites with a sample queue; its tickets as work items"]
       ]
     },
     {
