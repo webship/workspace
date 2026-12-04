@@ -669,6 +669,11 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   // sends by default, and only that header; a page that names Express, or another header, is none. A NestJS app on
   // Express sends the same header, and Express's steps apply to it too.
   assert.deepStrictEqual(hits('<html></html>', { 'x-powered-by': 'Express' }), ['express']);
+  // Meilisearch (2026-12-04, read on the plugin's own v1.59.0 site in development mode): its front page is the engine's
+  // own dashboard, titled "Mini-dashboard | Meilisearch". In production mode the engine serves no dashboard, so such a
+  // site is not recognised; a page that names the engine is none.
+  assert.deepStrictEqual(hits('<title>Mini-dashboard | Meilisearch</title>'), ['meilisearch']);
+  assert.deepStrictEqual(hits('<title>Search with Meilisearch</title>'), [], 'a page that names it');
   assert.deepStrictEqual(hits('<p>Built with Express</p>'), [], 'a page that names it');
   assert.deepStrictEqual(hits('<html></html>', { 'x-powered-by': 'Express Checkout' }), [], 'another product\'s header');
   assert.deepStrictEqual(hits(nestRoot, { 'x-powered-by': 'Express' }).sort(), ['express', 'nestjs']);
