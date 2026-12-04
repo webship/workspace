@@ -674,6 +674,10 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   // sends by default, and only that header; a page that names Express, or another header, is none. A NestJS app on
   // Express sends the same header, and Express's steps apply to it too.
   assert.deepStrictEqual(hits('<html></html>', { 'x-powered-by': 'Express' }), ['express']);
+  // Jellyfin (2026-12-04, read on the plugin's own 12.4 site): its front page sends a visitor to /web/, whose page names
+  // the application in <meta name="application-name" content="Jellyfin">; a page that names it in its text is none.
+  assert.deepStrictEqual(hits('<meta name="application-name" content="Jellyfin">'), ['jellyfin']);
+  assert.deepStrictEqual(hits('<p>Stream your films with Jellyfin.</p>'), [], 'a page that names it');
   // Meilisearch (2026-12-04, read on the plugin's own v1.59.0 site in development mode): its front page is the engine's
   // own dashboard, titled "Mini-dashboard | Meilisearch". In production mode the engine serves no dashboard, so such a
   // site is not recognised; a page that names the engine is none.
