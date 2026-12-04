@@ -444,6 +444,11 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   assert.deepStrictEqual(hits('<a href="#" class="hidden in-app-switcher"><br/>Switch Helpdesk URL</a>'), ['freescout']);
   assert.deepStrictEqual(hits('&copy; 2018-2026 <a href="https://freescout.net" target="blank">FreeScout</a>'), ['freescout']);
   assert.ok(!hits('<a href="https://freescout.net">FreeScout</a>').includes('freescout'), 'a link to it is not the site');
+  // EspoCRM: every page it serves, its login page too, loads client/css/espo/espo.css and client/lib/espo.js in its head
+  // (2026-12-04, read on the plugin's own EspoCRM 10.1.5 site); not a page that only links to it.
+  assert.deepStrictEqual(hits('<link rel="stylesheet" href="client/css/espo/espo.css?r=1796365307" id=\'main-stylesheet\'>'), ['espocrm']);
+  assert.deepStrictEqual(hits('<script src="client/lib/espo.js?r=1796362663" data-base-path=""></script>'), ['espocrm']);
+  assert.ok(!hits('<a href="https://www.espocrm.com">EspoCRM</a>').includes('espocrm'), 'a link to it is not the site');
   // Request Tracker: every page loads its squished stylesheet from /NoAuth/css/<theme>/, and sets RT.CurrentUser for its
   // scripts (2026-12-04, read on the plugin's own RT 6.0.4 site, its login page too); not a page that only links to it,
   // nor another app's /NoAuth/ path or RT variable.
