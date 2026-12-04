@@ -476,7 +476,7 @@ A platform plugin whose containers should not take more memory than they need ca
 [Memory limits](../docs/runtimes.md#memory-limits), webship/workspace#1044). On DDEV it writes the layer's own
 `.ddev/docker-compose.webship-memory.yaml` and never touches the plugin's own compose files. A person overrides it with
 `memory:` in the plugin's settings file (`memory: "web=1g"`, or `web=none`): add that key to the plugin's settings
-template and labels so Settings → Plugins shows it.
+template and labels so the plugin's tab in Settings shows it.
 
 ### A platform that keeps its own database
 

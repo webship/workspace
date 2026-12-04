@@ -185,7 +185,7 @@ pods. A cluster in production may want the requests equal to the limits, so the 
 that is a later setting, if anyone needs it.
 
 **A person's own limits.** The key `memory:` in the plugin's settings file (`core/config/plugin.<platform>.settings.yml`,
-Settings → Plugins) takes the same form and wins per service: `memory: "web=1g"`. `<service>=none` takes that
+the plugin's tab in Settings) takes the same form and wins per service: `memory: "web=1g"`. `<service>=none` takes that
 service's limit away. A start (the row's Start, `ddev start`, a restart) writes the limits again from the plugin's
 values and the settings as they are then, and says once which apply: `memory: web=1g`.
 
