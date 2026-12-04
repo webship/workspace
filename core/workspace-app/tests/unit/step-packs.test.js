@@ -429,6 +429,11 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   assert.deepStrictEqual(hits('<a class="phabricator-main-menu-brand" href="/"><span class="phabricator-wordmark">Phorge</span></a>'), ['phorge']);
   assert.ok(!hits('<a href="https://we.phorge.it">Phorge</a>').includes('phorge'), 'a link to it is not the site');
   assert.ok(!hits('<link rel="stylesheet" href="/res/app/core.css">').includes('phorge'), 'another app\'s /res/ stylesheet');
+  // Vaultwarden: its web vault's page loads Vaultwarden's own stylesheet, css/vaultwarden.css (2026-12-04, read on the
+  // pack's own 1.37.5 and 1.36.0 demos); not a page that only links to it, nor the upstream web vault without it.
+  assert.deepStrictEqual(hits('<link rel="stylesheet" href="css/vaultwarden.css"/>'), ['vaultwarden']);
+  assert.ok(!hits('<a href="https://github.com/dani-garcia/vaultwarden">Vaultwarden</a>').includes('vaultwarden'), 'a link to it is not the site');
+  assert.ok(!hits('<html class="theme_light"><body class="layout_frontend"><app-root></app-root>').includes('vaultwarden'), 'the upstream web vault without its stylesheet');
   // Request Tracker: every page loads its squished stylesheet from /NoAuth/css/<theme>/, and sets RT.CurrentUser for its
   // scripts (2026-12-04, read on the plugin's own RT 6.0.4 site, its login page too); not a page that only links to it,
   // nor another app's /NoAuth/ path or RT variable.
