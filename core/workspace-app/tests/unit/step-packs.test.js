@@ -665,6 +665,13 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   assert.deepStrictEqual(hits('{"message":"Route GET:/ not found","error":"Not Found","statusCode":404}'), [], 'Fastify\'s own 404, which a Nest app never answers');
   assert.deepStrictEqual(hits(nestRoot.replace('Cannot GET /', 'Product 99 not found')), [], 'a 404 of an app\'s own');
   assert.deepStrictEqual(hits('<html></html>', { 'x-powered-by': 'Craft CMS' }), ['craft-cms']);
+  // Express (2026-12-04, read on the plugin's own demo on Express 5.3.0 and 4.22.3): the X-Powered-By header Express
+  // sends by default, and only that header; a page that names Express, or another header, is none. A NestJS app on
+  // Express sends the same header, and Express's steps apply to it too.
+  assert.deepStrictEqual(hits('<html></html>', { 'x-powered-by': 'Express' }), ['express']);
+  assert.deepStrictEqual(hits('<p>Built with Express</p>'), [], 'a page that names it');
+  assert.deepStrictEqual(hits('<html></html>', { 'x-powered-by': 'Express Checkout' }), [], 'another product\'s header');
+  assert.deepStrictEqual(hits(nestRoot, { 'x-powered-by': 'Express' }).sort(), ['express', 'nestjs']);
   assert.deepStrictEqual(hits('<html><body>Hello</body></html>'), []);
 
   const dir = project();
