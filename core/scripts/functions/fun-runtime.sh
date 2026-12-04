@@ -1144,9 +1144,37 @@ RT_KIND_CLUSTER="${WORKSPACE_KIND_CLUSTER:-webship}"
 function rt_kctx() { echo "${WORKSPACE_KUBE_CONTEXT:-kind-${RT_KIND_CLUSTER}}" ; }
 function rt_kubectl() { kubectl --context "$(rt_kctx)" "$@" ; }
 
+# Does the cluster's API server answer its readiness check?
+function rt_k8s_ready() { rt_kubectl get --raw /readyz > /dev/null 2>&1 ; }
+
+# Wait for the cluster's API server to answer its readiness check: up to RT_K8S_READY_WAIT seconds (120 by default).
+function rt_k8s_wait_ready() {
+  local limit="${RT_K8S_READY_WAIT:-120}" waited=0 ;
+  [[ "${limit}" =~ ^[0-9]+$ ]] || limit=120 ;
+  while ! rt_k8s_ready ; do
+    [ "${waited}" -ge "${limit}" ] && return 1 ;
+    sleep 2 ; waited=$(( waited + 2 )) ;
+  done
+}
+
+# The cluster the Kubernetes runtime works on: the context's, when its API server answers; else the kind cluster of the
+# workspace. A kind cluster that is there (kind knows it, or its node's container exists) is never created again: its
+# node is started when it is stopped (after a reboot, or a stop to save memory), and its API server waited for, as it
+# takes a while to answer after a start (webship/workspace#1038). Only a cluster kind does not know is created.
 function rt_k8s_cluster() {
-  rt_kubectl get nodes > /dev/null 2>&1 && return 0 ;
+  rt_k8s_ready && return 0 ;
   if [ -z "${WORKSPACE_KUBE_CONTEXT:-}" ] && command -v kind > /dev/null ; then
+    local node="${RT_KIND_CLUSTER}-control-plane" state="" ;
+    state="$(docker inspect -f '{{.State.Status}}' "${node}" 2>/dev/null)" ;
+    if [ -n "${state}" ] || kind get clusters 2>/dev/null | grep -qx "${RT_KIND_CLUSTER}" ; then
+      if [ -n "${state}" ] && [ "${state}" != running ] ; then
+        echo "Starting the node of the kind cluster ${RT_KIND_CLUSTER} (${node})." ;
+        docker start "${node}" > /dev/null || { echo "The node of the kind cluster ${RT_KIND_CLUSTER} (${node}) could not be started." >&2 ; return 1 ; } ;
+      fi
+      rt_k8s_wait_ready && return 0 ;
+      echo "The kind cluster ${RT_KIND_CLUSTER} exists but its API server did not answer within ${RT_K8S_READY_WAIT:-120} s: it is not created again. Check its node (docker logs ${node})." >&2 ;
+      return 1 ;
+    fi
     # /home, and the workspace root when it lives elsewhere, mounted into the node at the same path, so a pod's
     # hostPath sees the code where it is. Never /tmp itself: kind mounts its own there.
     local mounts="  - hostPath: /home\n    containerPath: /home\n" ;
