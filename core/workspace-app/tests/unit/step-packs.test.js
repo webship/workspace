@@ -434,6 +434,11 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   assert.deepStrictEqual(hits('<link rel="stylesheet" href="css/vaultwarden.css"/>'), ['vaultwarden']);
   assert.ok(!hits('<a href="https://github.com/dani-garcia/vaultwarden">Vaultwarden</a>').includes('vaultwarden'), 'a link to it is not the site');
   assert.ok(!hits('<html class="theme_light"><body class="layout_frontend"><app-root></app-root>').includes('vaultwarden'), 'the upstream web vault without its stylesheet');
+  // osTicket: the portal's pages load css/osticket.css, and the staff panel's login shows the osticket-logo image
+  // (2026-12-04, read on the plugin's own v1.18.5 site); not a page that only links to osticket.com.
+  assert.deepStrictEqual(hits('<link rel="stylesheet" href="/css/osticket.css?c0cb19a" media="screen"/>'), ['osticket']);
+  assert.deepStrictEqual(hits('<img alt="osTicket" src="images/osticket-grey.png" class="osticket-logo">'), ['osticket']);
+  assert.ok(!hits('<a id="poweredBy" href="https://osticket.com">Helpdesk software - powered by osTicket</a>').includes('osticket'), 'a link to it is not the site');
   // Request Tracker: every page loads its squished stylesheet from /NoAuth/css/<theme>/, and sets RT.CurrentUser for its
   // scripts (2026-12-04, read on the plugin's own RT 6.0.4 site, its login page too); not a page that only links to it,
   // nor another app's /NoAuth/ path or RT variable.
