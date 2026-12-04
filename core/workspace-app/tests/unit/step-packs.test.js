@@ -439,6 +439,11 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   assert.deepStrictEqual(hits('<link rel="stylesheet" href="/css/osticket.css?c0cb19a" media="screen"/>'), ['osticket']);
   assert.deepStrictEqual(hits('<img alt="osTicket" src="images/osticket-grey.png" class="osticket-logo">'), ['osticket']);
   assert.ok(!hits('<a id="poweredBy" href="https://osticket.com">Helpdesk software - powered by osTicket</a>').includes('osticket'), 'a link to it is not the site');
+  // FreeScout: its front page sends a visitor to its login page, whose footer carries the hidden in-app-switcher link and
+  // the copyright line to freescout.net (2026-12-04, read on the plugin's own 1.8.253 site); not a page that only links to it.
+  assert.deepStrictEqual(hits('<a href="#" class="hidden in-app-switcher"><br/>Switch Helpdesk URL</a>'), ['freescout']);
+  assert.deepStrictEqual(hits('&copy; 2018-2026 <a href="https://freescout.net" target="blank">FreeScout</a>'), ['freescout']);
+  assert.ok(!hits('<a href="https://freescout.net">FreeScout</a>').includes('freescout'), 'a link to it is not the site');
   // Request Tracker: every page loads its squished stylesheet from /NoAuth/css/<theme>/, and sets RT.CurrentUser for its
   // scripts (2026-12-04, read on the plugin's own RT 6.0.4 site, its login page too); not a page that only links to it,
   // nor another app's /NoAuth/ path or RT variable.
