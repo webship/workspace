@@ -63,6 +63,10 @@ names the file of each pack.
 - `suitecrm.png`: SuiteCRM's own logo as its pages show it (`public/dist/themes/suite8/images/suitecrm_logo.png` of
   SuiteCRM's release), under SuiteCRM's licence, the GNU AGPL 3.0 (Simple Icons has no SuiteCRM icon). SuiteCRM and its
   logo are SalesAgility's; it names the software the pack tests.
+- `rails.svg`: Simple Icons' `rubyonrails` (simple-icons 16.39.0, the colour the set lists, `#D30001`), unmodified.
+  Simple Icons gives it no licence of its own and points to the Rails trademark policy (rubyonrails.org/trademarks),
+  which allows the logo to say that a tool supports Ruby on Rails: its only use here. It implies no endorsement by or
+  affiliation with Rails, the trademark owner, or the Rails Foundation.
 - `osticket.png`: osTicket's own logo as its staff panel shows it (`scp/images/ost-logo.png` of osTicket's source),
   under osTicket's licence, the GNU GPL 2.0 (Simple Icons has no osTicket icon). osTicket and its logo are Enhancesoft's;
   it names the software the pack tests.

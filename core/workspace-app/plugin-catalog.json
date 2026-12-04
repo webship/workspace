@@ -82,7 +82,8 @@
         ["express", "Express", "A builder for Express apps: the Webship demo app or one from a repository, on Node.js 24"],
         ["meilisearch", "Meilisearch", "A builder for the Meilisearch search engine with its dashboard; its dumps for backup and restore"],
         ["suitecrm", "SuiteCRM", "A builder for SuiteCRM 8 with sample security groups, roles and cases; its cases as work items"],
-        ["jellyfin", "Jellyfin", "A builder for the Jellyfin media server with generated sample media, no outside requests; its own backups"]
+        ["jellyfin", "Jellyfin", "A builder for the Jellyfin media server with generated sample media, no outside requests; its own backups"],
+        ["rails", "Ruby on Rails", "A builder for Ruby on Rails apps: a demo app with sign-in, or one from a repository; SQLite backups"]
       ]
     },
     {
