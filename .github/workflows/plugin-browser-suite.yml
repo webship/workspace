@@ -37,7 +37,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml screen
+      - name: apt packages, 5 min a try and three tries (a mirror can hang)
+        run: for i in 1 2 3; do timeout 300 sudo apt-get update -qq && timeout 300 sudo apt-get install -y -qq python3-yaml screen && exit 0; echo "apt-get try $i failed"; sleep 10; done; exit 1
       - name: install the dashboard
         working-directory: workspace/core/workspace-app
         run: npm ci --no-audit --no-fund
