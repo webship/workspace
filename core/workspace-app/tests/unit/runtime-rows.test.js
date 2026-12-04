@@ -582,3 +582,12 @@ test('deleting a backup (#955): the archive and every dump of that backup go, a 
   for (const name of others) assert.ok(fs.existsSync(path.join(backups, name)), `${name} stays`);
   for (const name of others) fs.unlinkSync(path.join(backups, name));
 });
+
+test('a DDEV project\'s Start goes through the runtime layer (#1044): its memory limits written again and said, inside the router lock', async () => {
+  const r = await post('/actions/ddev-start', { workspace: 'dev', projectName: 'ddev-site' });
+  assert.strictEqual(r.status, 200, r.html);
+  assert.ok(lastLine().includes(`env DDEV_ROUTER_LOCK_HELD=1 bash '${verb}' start -y`), lastLine());
+  const stopped = await post('/actions/ddev-stop', { workspace: 'dev', projectName: 'ddev-site' });
+  assert.strictEqual(stopped.status, 200, stopped.html);
+  assert.ok(lastLine().includes('env DDEV_ROUTER_LOCK_HELD=1 ddev stop'), `a stop is DDEV's own, as it was: ${lastLine()}`);
+});

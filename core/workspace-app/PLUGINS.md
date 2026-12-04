@@ -471,6 +471,13 @@ and the AI Agents folder for its agents — so it works on a workspace that had 
 workspace folder ships replaces it while the plugin is installed; `--uninstall` puts the folder's
 copy back. `@webship.co/workspace-wordpress` is the shape to copy.
 
+A platform plugin whose containers should not take more memory than they need caps them on every runtime with
+`rt_memory <service> <size>` after `ddev config` (`rt_memory web 512m`; the runtime layer's
+[Memory limits](../docs/runtimes.md#memory-limits), webship/workspace#1044). On DDEV it writes the layer's own
+`.ddev/docker-compose.webship-memory.yaml` and never touches the plugin's own compose files. A person overrides it with
+`memory:` in the plugin's settings file (`memory: "web=1g"`, or `web=none`): add that key to the plugin's settings
+template and labels so Settings → Plugins shows it.
+
 ### A platform that keeps its own database
 
 The row's Backup and Restore, the safety dump before a remove and a clone go through DDEV's verbs
