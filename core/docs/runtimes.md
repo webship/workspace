@@ -67,6 +67,8 @@ The Workspace looks for these from a folder up to the workspace's own folder, ne
 
 Each has a web service (Apache and PHP with Composer and WP-CLI), a MariaDB database and a Mailpit mail catcher.
 
+**The Kubernetes cluster.** A build on Kubernetes uses the cluster of `WORKSPACE_KUBE_CONTEXT` when it is set; else a kind cluster, `webship` (`WORKSPACE_KIND_CLUSTER`), with `/home` mounted into its node. A kind cluster that is already there is never created again: when its node is stopped (after a reboot, or a stop to save memory) the build starts it, and it waits for the cluster's API server to answer (`/readyz`), up to 120 seconds (`RT_K8S_READY_WAIT`). When it does not answer in time, the build says so and stops. Only a cluster kind does not know is created (webship/workspace#1038).
+
 ## Platform plugins
 
 A platform plugin's builder takes `--runtime` like the core's:
