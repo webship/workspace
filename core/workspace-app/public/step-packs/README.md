@@ -19,6 +19,8 @@ names the file of each pack.
   only to name the platform the pack tests.
 - `bootstrap.svg`: Simple Icons 16.37.0, filled with the brand colour `#7952B3`. The set lists this icon under the MIT
   licence (the Bootstrap project's).
+- `bulma.svg`: Simple Icons 16.37.0, filled with the colour the set lists for the brand (`#00D1B2`); the set is CC0-1.0.
+  The Bulma name and logo are their owner's; it names the framework the pack tests.
 - `mediawiki.svg`: the MediaWiki logo the 1.46.2 release ships (`resources/assets/mediawiki_compact.svg`),
   unmodified: by Serhio Magpie, under the Creative Commons Attribution-ShareAlike 4.0 licence (Simple Icons has no
   MediaWiki icon). MediaWiki and its logo are trademarks of the Wikimedia Foundation; it names the software the pack tests.
