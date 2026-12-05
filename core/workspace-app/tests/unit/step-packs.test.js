@@ -674,6 +674,11 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   // sends by default, and only that header; a page that names Express, or another header, is none. A NestJS app on
   // Express sends the same header, and Express's steps apply to it too.
   assert.deepStrictEqual(hits('<html></html>', { 'x-powered-by': 'Express' }), ['express']);
+  // Jekyll (2026-12-05, read on the plugin's own 4.4.1 site): jekyll-seo-tag writes <meta name="generator" content="Jekyll
+  // v4.4.1">; another generator, or a page that names Jekyll, is none.
+  assert.deepStrictEqual(hits('<meta name="generator" content="Jekyll v4.4.1" />'), ['jekyll']);
+  assert.deepStrictEqual(hits('<meta name="generator" content="Hugo 0.140.0">').includes('jekyll'), false);
+  assert.deepStrictEqual(hits('<p>Built with Jekyll.</p>'), [], 'a page that names it');
   // Jellyfin (2026-12-04, read on the plugin's own 12.4 site): its front page sends a visitor to /web/, whose page names
   // the application in <meta name="application-name" content="Jellyfin">; a page that names it in its text is none.
   assert.deepStrictEqual(hits('<meta name="application-name" content="Jellyfin">'), ['jellyfin']);

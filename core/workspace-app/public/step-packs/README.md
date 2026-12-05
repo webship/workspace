@@ -67,6 +67,9 @@ names the file of each pack.
   Simple Icons gives it no licence of its own and points to the Rails trademark policy (rubyonrails.org/trademarks),
   which allows the logo to say that a tool supports Ruby on Rails: its only use here. It implies no endorsement by or
   affiliation with Rails, the trademark owner, or the Rails Foundation.
+- `jekyll.svg`: Simple Icons' `jekyll` (simple-icons 16.39.0, the colour the set lists, `#CC0000`), unmodified. Simple
+  Icons takes it from Jekyll's brand repository (github.com/jekyll/brand), whose logo files are licensed under the
+  Creative Commons Attribution 4.0 International License: the Jekyll logo by the Jekyll project.
 - `osticket.png`: osTicket's own logo as its staff panel shows it (`scp/images/ost-logo.png` of osTicket's source),
   under osTicket's licence, the GNU GPL 2.0 (Simple Icons has no osTicket icon). osTicket and its logo are Enhancesoft's;
   it names the software the pack tests.
