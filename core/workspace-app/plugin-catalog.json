@@ -84,7 +84,8 @@
         ["suitecrm", "SuiteCRM", "A builder for SuiteCRM 8 with sample security groups, roles and cases; its cases as work items"],
         ["jellyfin", "Jellyfin", "A builder for the Jellyfin media server with generated sample media, no outside requests; its own backups"],
         ["rails", "Ruby on Rails", "A builder for Ruby on Rails apps: a demo app with sign-in, or one from a repository; SQLite backups"],
-        ["jekyll", "Jekyll", "A builder for Jekyll static sites: a demo site or one from a repository, with rebuild and watch"]
+        ["jekyll", "Jekyll", "A builder for Jekyll static sites: a demo site or one from a repository, with rebuild and watch"],
+        ["huginn", "Huginn", "A builder for Huginn, agents that watch and act: its dated release with PostgreSQL, no default seed"]
       ]
     },
     {
