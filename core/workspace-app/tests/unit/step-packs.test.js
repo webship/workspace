@@ -555,6 +555,18 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   assert.ok(hits('<a class="nav-link" data-widget="pushmenu" href="#" role="button">Menu</a>').includes('adminlte'), 'the same on 3.2');
   assert.deepStrictEqual(hits('<link rel="stylesheet" href="/css/notadminlte.css">'), []);
   assert.deepStrictEqual(hits('<p>AdminLTE is a dashboard theme.</p>'), [], 'a page that names it');
+  // daisyUI (2026-12-06, read on the plugin's own demo site at 5.8.3 and 4.12.24): its built style sheet, by name on 5
+  // (daisyui.css) and by its folder on 4 (dist/full.css of the daisyui package, or a CDN's daisyui@4 path); else the
+  // classes only its components have, for a Tailwind build that bundles it. Not a look-alike name, not Bulma's
+  // .dropdown-content, and not a page that only names it.
+  assert.deepStrictEqual(hits('<link rel="stylesheet" href="vendor/daisyui-5.8.3/daisyui.css">'), ['daisyui']);
+  assert.deepStrictEqual(hits('<link rel="stylesheet" href="vendor/daisyui-4.12.24/full.css">'), ['daisyui']);
+  assert.deepStrictEqual(hits('<link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.24/dist/full.min.css" rel="stylesheet">'), ['daisyui']);
+  assert.ok(hits('<dialog id="m" class="modal"><div class="modal-box"><h3>Hi</h3></div></dialog>').includes('daisyui'), 'a bundled build: its modal box');
+  assert.ok(hits('<input type="radio" name="t" class="btn theme-controller" value="dark">').includes('daisyui'), 'a bundled build: its theme controller');
+  assert.deepStrictEqual(hits('<link rel="stylesheet" href="/css/notdaisyui.css">'), []);
+  assert.ok(!hits('<div class="dropdown-content"><a class="dropdown-item">One</a></div>').includes('daisyui'), 'Bulma\'s drop-down menu is not daisyUI');
+  assert.deepStrictEqual(hits('<p>daisyUI is a component library.</p>'), [], 'a page that names it');
   // Bulma (2026-12-05, read on the plugin's own demo site at 1.0.4 and 0.9.4): its style sheet, from a theme's own folder
   // or a CDN, with or without .min and -rtl; not an extension's style sheet, and not a name that only ends like it.
   assert.deepStrictEqual(hits('<link rel="stylesheet" href="vendor/bulma-1.0.4/css/bulma.min.css">'), ['bulma']);
