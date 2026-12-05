@@ -544,6 +544,17 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   assert.deepStrictEqual(hits('<div uk-grid class="uk-child-width-1-2">'), ['uikit']);
   assert.deepStrictEqual(hits('<div class="uk-grid uk-light">'), [], 'a class is not an attribute that sets a component up');
   assert.deepStrictEqual(hits('<p class="uk-text-lead">A class name alone is a style sheet, not the components.</p>'), []);
+  // AdminLTE (2026-12-05, read on the plugin's own demo dashboard at 4.10.4 and 3.2.0): its style sheet or script,
+  // with or without .min and .rtl; else the toggles of its sidebar and tree menu, for a theme that bundles it. Its
+  // style sheet bundles Bootstrap's, so an AdminLTE page is offered the Bootstrap pack beside it, even when Bootstrap's
+  // script is bundled into a file of the site's own.
+  assert.deepStrictEqual(hits('<link rel="stylesheet" href="vendor/admin-lte-4.10.4/css/adminlte.min.css">\n<script src="vendor/bootstrap-5.3.9/js/bootstrap.bundle.min.js"></script>').sort(), ['adminlte', 'bootstrap']);
+  assert.deepStrictEqual(hits('<link rel="stylesheet" href="vendor/admin-lte-3.2.0/css/adminlte.min.css">\n<script src="vendor/jquery-3.6.4/jquery.min.js"></script>\n<script src="vendor/bootstrap-4.6.2/js/bootstrap.bundle.min.js"></script>').sort(), ['adminlte', 'bootstrap']);
+  assert.deepStrictEqual(hits('<link rel="stylesheet" href="/dist/css/adminlte.rtl.min.css"><script src="/js/app.js"></script>').sort(), ['adminlte', 'bootstrap'], 'its style sheet alone brings Bootstrap\'s');
+  assert.ok(hits('<a class="nav-link" data-lte-toggle="sidebar" href="#" role="button">Menu</a>').includes('adminlte'), 'a theme that bundles it: its sidebar toggle');
+  assert.ok(hits('<a class="nav-link" data-widget="pushmenu" href="#" role="button">Menu</a>').includes('adminlte'), 'the same on 3.2');
+  assert.deepStrictEqual(hits('<link rel="stylesheet" href="/css/notadminlte.css">'), []);
+  assert.deepStrictEqual(hits('<p>AdminLTE is a dashboard theme.</p>'), [], 'a page that names it');
   // Bulma (2026-12-05, read on the plugin's own demo site at 1.0.4 and 0.9.4): its style sheet, from a theme's own folder
   // or a CDN, with or without .min and -rtl; not an extension's style sheet, and not a name that only ends like it.
   assert.deepStrictEqual(hits('<link rel="stylesheet" href="vendor/bulma-1.0.4/css/bulma.min.css">'), ['bulma']);

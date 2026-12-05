@@ -19,6 +19,9 @@ names the file of each pack.
   only to name the platform the pack tests.
 - `bootstrap.svg`: Simple Icons 16.37.0, filled with the brand colour `#7952B3`. The set lists this icon under the MIT
   licence (the Bootstrap project's).
+- `adminlte.png`: AdminLTE's own logo (`dist/assets/img/AdminLTELogo.png` of its 4.10.4 release), unmodified, under
+  AdminLTE's MIT licence (Simple Icons has no AdminLTE icon). AdminLTE and its logo are Colorlib's; it names the theme
+  the pack tests.
 - `bulma.svg`: Simple Icons 16.37.0, filled with the colour the set lists for the brand (`#00D1B2`); the set is CC0-1.0.
   The Bulma name and logo are their owner's; it names the framework the pack tests.
 - `mediawiki.svg`: the MediaWiki logo the 1.46.2 release ships (`resources/assets/mediawiki_compact.svg`),
