@@ -544,6 +544,14 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   assert.deepStrictEqual(hits('<div uk-grid class="uk-child-width-1-2">'), ['uikit']);
   assert.deepStrictEqual(hits('<div class="uk-grid uk-light">'), [], 'a class is not an attribute that sets a component up');
   assert.deepStrictEqual(hits('<p class="uk-text-lead">A class name alone is a style sheet, not the components.</p>'), []);
+  // Bulma (2026-12-05, read on the plugin's own demo site at 1.0.4 and 0.9.4): its style sheet, from a theme's own folder
+  // or a CDN, with or without .min and -rtl; not an extension's style sheet, and not a name that only ends like it.
+  assert.deepStrictEqual(hits('<link rel="stylesheet" href="vendor/bulma-1.0.4/css/bulma.min.css">'), ['bulma']);
+  assert.deepStrictEqual(hits('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css">'), ['bulma']);
+  assert.deepStrictEqual(hits('<link rel="stylesheet" href="/themes/site/css/bulma-rtl.css?v=2">'), ['bulma']);
+  assert.deepStrictEqual(hits('<link rel="stylesheet" href="/css/bulma-extensions.min.css">'), []);
+  assert.deepStrictEqual(hits('<link rel="stylesheet" href="/css/notbulma.css">'), []);
+  assert.deepStrictEqual(hits('<p class="title">Bulma is a CSS framework.</p>'), [], 'a page that names it');
   // Flutter (2026-11-25): the loader of a web build, flutter_bootstrap.js (3.22 and later), flutter.js before it, or the
   // compiled app itself; not a file whose name only ends like one, and not a link to the project.
   assert.deepStrictEqual(hits('<script src="flutter_bootstrap.js" async></script>'), ['flutter']);
