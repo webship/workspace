@@ -679,6 +679,13 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   assert.deepStrictEqual(hits('<meta name="generator" content="Jekyll v4.4.1" />'), ['jekyll']);
   assert.deepStrictEqual(hits('<meta name="generator" content="Hugo 0.140.0">').includes('jekyll'), false);
   assert.deepStrictEqual(hits('<p>Built with Jekyll.</p>'), [], 'a page that names it');
+  // Huginn (2026-12-05, read on the plugin's own v2026.11.30 project, its front page and its sign-in page): every page of
+  // its layout carries its navbar brand <a class="navbar-brand" href="/">Huginn</a>. It is a Rails app, so the Rails pack
+  // is offered beside it; a page that names Huginn, or another app's brand, is none.
+  assert.deepStrictEqual(hits('<meta name="csrf-param" content="authenticity_token" />\n<a class="navbar-brand" href="/">Huginn</a>').sort(), ['huginn', 'rails']);
+  assert.deepStrictEqual(hits('<a class="navbar-brand" href="/">Huginn</a>'), ['huginn']);
+  assert.deepStrictEqual(hits('<a class="navbar-brand" href="/">Webship Notes</a>'), [], 'another app\'s brand');
+  assert.deepStrictEqual(hits('<p>Huginn monitors the world.</p>'), [], 'a page that names it');
   // Jellyfin (2026-12-04, read on the plugin's own 12.4 site): its front page sends a visitor to /web/, whose page names
   // the application in <meta name="application-name" content="Jellyfin">; a page that names it in its text is none.
   assert.deepStrictEqual(hits('<meta name="application-name" content="Jellyfin">'), ['jellyfin']);

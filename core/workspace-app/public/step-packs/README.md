@@ -70,6 +70,9 @@ names the file of each pack.
 - `jekyll.svg`: Simple Icons' `jekyll` (simple-icons 16.39.0, the colour the set lists, `#CC0000`), unmodified. Simple
   Icons takes it from Jekyll's brand repository (github.com/jekyll/brand), whose logo files are licensed under the
   Creative Commons Attribution 4.0 International License: the Jekyll logo by the Jekyll project.
+- `huginn.svg`: Huginn's own square icon (`media/huginn-icon-square.svg` of github.com/huginn/huginn at v2026.11.30),
+  unmodified, under Huginn's MIT licence ("Copyright (c) 2013, Andrew Cantino (Iteration Labs, LLC)") (Simple Icons has
+  no Huginn icon). Huginn and its logo are the Huginn project's; it names the software the pack tests.
 - `osticket.png`: osTicket's own logo as its staff panel shows it (`scp/images/ost-logo.png` of osTicket's source),
   under osTicket's licence, the GNU GPL 2.0 (Simple Icons has no osTicket icon). osTicket and its logo are Enhancesoft's;
   it names the software the pack tests.
