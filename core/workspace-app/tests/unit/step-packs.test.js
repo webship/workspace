@@ -567,6 +567,13 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   assert.deepStrictEqual(hits('<link rel="stylesheet" href="/css/notdaisyui.css">'), []);
   assert.ok(!hits('<div class="dropdown-content"><a class="dropdown-item">One</a></div>').includes('daisyui'), 'Bulma\'s drop-down menu is not daisyUI');
   assert.deepStrictEqual(hits('<p>daisyUI is a component library.</p>'), [], 'a page that names it');
+  // Paperless-ngx (2026-12-06, read on a project of its plugin at 3.5.1): an anonymous visit is sent to its sign-in page,
+  // whose author meta names the project; Bootstrap 5.3 (its /static/bootstrap.min.css) is offered beside it, as for any
+  // site that loads it. Not a page that only names it.
+  const pngx = '<meta charset="utf-8">\n        <meta name="author" content="Paperless-ngx project and contributors">\n        <link href="/static/bootstrap.min.css" rel="stylesheet">';
+  assert.deepStrictEqual(hits(pngx).sort(), ['bootstrap', 'paperless-ngx']);
+  assert.deepStrictEqual(hits('<p>Paperless-ngx project and contributors</p>'), [], 'a page that names it');
+  assert.deepStrictEqual(hits('<meta name="description" content="Paperless-ngx project and contributors">'), [], 'not another meta');
   // Bulma (2026-12-05, read on the plugin's own demo site at 1.0.4 and 0.9.4): its style sheet, from a theme's own folder
   // or a CDN, with or without .min and -rtl; not an extension's style sheet, and not a name that only ends like it.
   assert.deepStrictEqual(hits('<link rel="stylesheet" href="vendor/bulma-1.0.4/css/bulma.min.css">'), ['bulma']);
