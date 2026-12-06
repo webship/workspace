@@ -89,7 +89,8 @@
         ["bulma", "Bulma", "A demo site of every Bulma component that moves, on 1.0 or 0.9, on DDEV, Docker Compose, Podman or Kubernetes"],
         ["adminlte", "AdminLTE", "A demo admin dashboard of AdminLTE's components, on 4 or 3.2, on DDEV, Docker Compose, Podman or Kubernetes"],
         ["daisyui", "daisyUI", "A demo site of every daisyUI component that moves, on 5 or 4, on DDEV, Docker Compose, Podman or Kubernetes"],
-        ["paperless-ngx", "Paperless-ngx", "A builder for Paperless-ngx, the document archive: its own SQLite or the project's PostgreSQL, with Redis"]
+        ["paperless-ngx", "Paperless-ngx", "A builder for Paperless-ngx, the document archive: its own SQLite or the project's PostgreSQL, with Redis"],
+        ["umami", "Umami", "A builder for Umami, privacy-friendly web analytics, with PostgreSQL: no default password, no outside request"]
       ]
     },
     {

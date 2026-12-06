@@ -567,6 +567,15 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   assert.deepStrictEqual(hits('<link rel="stylesheet" href="/css/notdaisyui.css">'), []);
   assert.ok(!hits('<div class="dropdown-content"><a class="dropdown-item">One</a></div>').includes('daisyui'), 'Bulma\'s drop-down menu is not daisyUI');
   assert.deepStrictEqual(hits('<p>daisyUI is a component library.</p>'), [], 'a page that names it');
+  // Umami (2026-12-06, read on a project of its plugin at 3.5.1): its pages are titled "Umami" or "<page> | Umami" and
+  // load its own web manifest; Next.js is detected beside it (an Umami app is a Next.js app; once its pack is in, no
+  // other platform pack is offered, #526). Not a site that only carries Umami's tracker, nor a page that names it.
+  const umami = '<title>Login | Umami</title><meta name="next-size-adjust" content=""/><link rel="icon" href="/favicon.ico"/><link rel="manifest" href="/site.webmanifest" crossorigin="use-credentials"/><script src="/_next/static/chunks/main.js"></script>';
+  assert.deepStrictEqual(hits(umami).sort(), ['nextjs', 'umami']);
+  assert.ok(hits('<title>Umami</title><link rel="manifest" href="/site.webmanifest"/>').includes('umami'), 'its front page');
+  assert.ok(!hits('<title>Garden Club</title><script defer src="https://stats.example/script.js" data-website-id="0f2a"></script>').includes('umami'), 'a site it counts');
+  assert.ok(!hits('<title>Umami recipes</title><link rel="manifest" href="/site.webmanifest"/>').includes('umami'), 'another title');
+  assert.deepStrictEqual(hits('<p>Umami is web analytics.</p>'), [], 'a page that names it');
   // Paperless-ngx (2026-12-06, read on a project of its plugin at 3.5.1): an anonymous visit is sent to its sign-in page,
   // whose author meta names the project; Bootstrap 5.3 (its /static/bootstrap.min.css) is offered beside it, as for any
   // site that loads it. Not a page that only names it.
