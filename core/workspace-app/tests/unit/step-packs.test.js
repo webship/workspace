@@ -576,6 +576,14 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   assert.ok(!hits('<title>Garden Club</title><script defer src="https://stats.example/script.js" data-website-id="0f2a"></script>').includes('umami'), 'a site it counts');
   assert.ok(!hits('<title>Umami recipes</title><link rel="manifest" href="/site.webmanifest"/>').includes('umami'), 'another title');
   assert.deepStrictEqual(hits('<p>Umami is web analytics.</p>'), [], 'a page that names it');
+  // Metabase (2026-12-07, read in its index template at v0.65.8 and v0.64.10, the two lines its plugin builds): its title is
+  // the instance's own application name, which an admin may change, so the rule is its bootstrap JSON, on every page of
+  // the app. Not a site that embeds a Metabase question in an iframe, nor a page that names it.
+  const metabase = '<link rel="manifest" crossorigin="use-credentials" href="app/assets/img/site.webmanifest"><title>Metabase</title><base href="/" /><script type="application/json" id="_metabaseBootstrap">{"version":{"tag":"v0.65.8"}}</script>';
+  assert.deepStrictEqual(hits(metabase), ['metabase']);
+  assert.ok(hits('<title>Allotment BI</title><script type="application/json" id="_metabaseBootstrap">{}</script>').includes('metabase'), 'its own application name');
+  assert.ok(!hits('<title>Garden Club</title><iframe src="https://bi.example/embed/question/eyJhbGciOi"></iframe>').includes('metabase'), 'a site that embeds it');
+  assert.deepStrictEqual(hits('<p>Metabase is business intelligence.</p>'), [], 'a page that names it');
   // Paperless-ngx (2026-12-06, read on a project of its plugin at 3.5.1): an anonymous visit is sent to its sign-in page,
   // whose author meta names the project; Bootstrap 5.3 (its /static/bootstrap.min.css) is offered beside it, as for any
   // site that loads it. Not a page that only names it.

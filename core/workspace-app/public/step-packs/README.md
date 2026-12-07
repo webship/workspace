@@ -22,6 +22,8 @@ names the file of each pack.
 - `adminlte.png`: AdminLTE's own logo (`dist/assets/img/AdminLTELogo.png` of its 4.10.4 release), unmodified, under
   AdminLTE's MIT licence (Simple Icons has no AdminLTE icon). AdminLTE and its logo are Colorlib's; it names the theme
   the pack tests.
+- `metabase.svg`: Simple Icons 16.37.0, filled with the colour the set lists for the brand (`#509EE3`); the set is CC0-1.0.
+  The Metabase name and logo are their owner's; it names the platform the pack tests.
 - `umami.svg`: Simple Icons 16.37.0, filled with the colour the set lists for the brand (`#000000`); the set is CC0-1.0.
   The Umami name and logo are their owner's; it names the platform the pack tests.
 - `paperless-ngx.svg`: Simple Icons 16.37.0, filled with the colour the set lists for the brand (`#17541F`); the set is
