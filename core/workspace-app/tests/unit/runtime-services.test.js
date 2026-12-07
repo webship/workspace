@@ -130,7 +130,7 @@ test('three services: env files of the project, volumes named after the project,
   }
 });
 
-test('a service whose process stops on its own comes back on Docker Compose and Podman (#959): every service has restart: on-failure, the web container, the database and the mail catcher none', () => {
+test('a service whose process stops on its own comes back on Docker Compose and Podman (#959): every service has restart: on-failure, the database and the mail catcher none', () => {
   const dir = sandbox();
   assert.strictEqual(run(dir, dir, 'rt_service_restart').out.trim(), 'on-failure', 'plugins look for the function, which says the policy');
   for (const runtime of ['docker', 'podman']) {
@@ -138,15 +138,38 @@ test('a service whose process stops on its own comes back on Docker Compose and 
     assert.strictEqual(run(dir, p, THREE).status, 0);
     const services = yaml.load(read(p, 'compose.yaml')).services;
     for (const name of ['cache', 'queue', 'store']) assert.strictEqual(services[name].restart, 'on-failure', `${runtime}: ${name}`);
-    for (const name of ['web', 'db', 'mail']) assert.strictEqual(services[name].restart, undefined, `${runtime}: ${name} keeps no policy (the web container ending says its application did not start)`);
+    for (const name of ['db', 'mail']) assert.strictEqual(services[name].restart, undefined, `${runtime}: ${name} keeps no policy`);
     // Written again by every `ddev config`, the policy stays.
     assert.strictEqual(run(dir, p, 'ddev config').status, 0);
     const again = yaml.load(read(p, 'compose.yaml')).services;
     for (const name of ['cache', 'queue', 'store']) assert.strictEqual(again[name].restart, 'on-failure', `${runtime}: ${name} written again`);
   }
-  // No service, no policy: compose.yaml is what it was.
+  // No service: only the generic web container's policy (#1095).
   const bare = project(dir, 'docker', 'restart-bare');
-  assert.doesNotMatch(read(bare, 'compose.yaml'), /restart:/);
+  assert.deepStrictEqual(read(bare, 'compose.yaml').match(/^ *restart: .*$/gm), ['    restart: on-failure']);
+});
+
+test('the web container of a generic stack comes back on Docker Compose and Podman when its application stops on its own (#1095); the PHP stack\'s web container keeps no policy', () => {
+  const dir = sandbox();
+  assert.strictEqual(run(dir, dir, 'rt_web_restart').out.trim(), 'on-failure', 'a plugin looks for the function, which says the policy');
+  for (const runtime of ['docker', 'podman']) {
+    for (const services of ['', THREE]) {
+      const p = project(dir, runtime, `web-${runtime}${services ? '-svc' : ''}`);
+      if (services) assert.strictEqual(run(dir, p, services).status, 0);
+      const web = yaml.load(read(p, 'compose.yaml')).services.web;
+      assert.strictEqual(web.restart, 'on-failure', `${runtime}${services ? ', with services' : ''}: the web container`);
+      assert.match(web.command.join(' '), /start\.sh$/, `${runtime}: start.sh runs again, so the database is waited for again`);
+      // Written again by every `ddev config`, the policy stays.
+      assert.strictEqual(run(dir, p, 'ddev config').status, 0);
+      assert.strictEqual(yaml.load(read(p, 'compose.yaml')).services.web.restart, 'on-failure', `${runtime}: written again`);
+    }
+  }
+  const php = path.join(dir, 'web-php');
+  fs.mkdirSync(php);
+  assert.strictEqual(run(dir, php, 'ddev config --project-type=php --database=mariadb:10.11 --project-name=web-php', { WORKSPACE_RUNTIME: 'docker' }).status, 0);
+  const services = yaml.load(read(php, 'compose.yaml')).services;
+  assert.ok(services.web, 'the PHP stack has its web container');
+  assert.strictEqual(services.web.restart, undefined, 'the PHP stack\'s web container keeps no policy');
 });
 
 test('no database: the services keep their volumes, and the database\'s goes', () => {
