@@ -166,6 +166,8 @@ test('the list: npm unreachable and nothing cached gives the list shipped with t
   assert.ok(list.packs.some((p) => p.short === 'nextcloud'), 'Nextcloud is offered since its release on 2026-11-21');
   assert.ok(list.packs.some((p) => p.short === 'spring-boot'), 'Spring Boot is offered since its release on 2026-11-21');
   assert.ok(list.packs.some((p) => p.short === 'aspnet-core'), 'ASP.NET Core is offered since its release on 2026-11-21');
+  const go = list.packs.find((p) => p.short === 'laravel-go');
+  assert.ok(go && go.kind === 'extension' && go.base === '@webship-js/laravel-steps', 'Laravel (Go edition) is offered since 2026-12-07, in the profile of the Laravel pack it loads');
 });
 
 test('add: the dev dependency at its release line, the glob after webship-js\'s own, written down for remove', () => {
