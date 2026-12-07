@@ -834,10 +834,19 @@ function rt_compose_depends() {
 
 # How a service of the project's own comes back on Docker Compose and Podman when its process stops on its own (#959):
 # on a failure, as a pod on Kubernetes starts its container again. A stop of the project stays a stop: neither compose
-# nor Podman starts again a container that was stopped on purpose. The web container, the database and the mail catcher
-# keep no policy: the web container ending is how the stack says its application did not start (start.sh, #850). A
-# plugin that needs services to come back looks for this function, and says so on a core without it.
+# nor Podman starts again a container that was stopped on purpose. The database and the mail catcher keep no policy,
+# nor does the PHP stack's web container. A plugin that needs services to come back looks for this function, and says
+# so on a core without it.
 function rt_service_restart() { echo 'on-failure' ; }
+
+# How the web container of a generic stack comes back on Docker Compose and Podman when its application stops on its own
+# (#1095): the services' policy (rt_service_restart), so start.sh runs again, waits for the database, then starts the
+# server, as Kubernetes does. An application that stops when its database goes away (a Restore swaps the database
+# under it) is up again without a plugin of its own doing it. `start` says no less than before: the container has no
+# healthcheck, so `up --wait` already returned once it ran. A server that keeps failing is started again with a
+# growing delay (the engine's own back-off) instead of leaving the container exited. A plugin whose serve line starts
+# its server again itself looks for this function, and leaves that to the runtime on a core that has it.
+function rt_web_restart() { rt_service_restart ; }
 
 # The services of the project's own (rt_service, #900) for compose.yaml: each its pinned image, its restart policy
 # (rt_service_restart), its command, its env file of the project, the port it listens on in the project's network, its
@@ -898,6 +907,7 @@ function rt_compose_generic_web() {
         UID: "$(id -u)"
         GID: "$(id -g)"
     image: webship-${name}-web
+    restart: $(rt_web_restart)
 ${userns}    # The application's own server (rt_serve), as the host user, from the project's root, once its database takes
     # connections (start.sh, #850). setpriv execs (#983): runuser stayed as the first process and killed the server
     # 2 s after a stop, whatever the runtime's grace.

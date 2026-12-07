@@ -145,10 +145,14 @@ Each is kept in `.webship/runtime/services/<name>.yaml`, and every `ddev config`
   as in `compose.yaml`) and a PersistentVolumeClaim for its volume. Its env file becomes a Secret of the kustomization,
   from a copy in `k8s/services/` that only you can read. Deleting the project deletes its namespace, with all of them.
 - **A service whose process stops on its own comes back** (webship/workspace#959): on Docker Compose and Podman it has
-  `restart: on-failure`, and on Kubernetes its pod starts it again. A stop of the project stays a stop. The web
-  container, the database and the mail catcher keep no restart policy on Docker Compose and Podman: the web container
-  ending is how the stack says its application did not start (start.sh). A plugin whose services need to come back
+  `restart: on-failure`, and on Kubernetes its pod starts it again. A stop of the project stays a stop. The database
+  and the mail catcher keep no restart policy on Docker Compose and Podman. A plugin whose services need to come back
   looks for `rt_service_restart` (it says the policy), and says so on an older core.
+- **The web container of a generic stack comes back too** (webship/workspace#1095): on Docker Compose and Podman it has
+  the same `restart: on-failure`, so start.sh runs again, waits for the database, then starts the application's server.
+  An application that stops when its database goes away (a restore swaps the database under it) is up again by itself.
+  A plugin whose serve line starts its server again itself can look for `rt_web_restart` and leave that to the runtime.
+  The PHP stack's web container keeps no policy.
 - **DDEV:** `rt_service` does nothing: a plugin brings its own `.ddev/docker-compose.<name>.yaml` there.
 - **Lando and Docksal:** not yet; `rt_service` says so and writes nothing.
 
