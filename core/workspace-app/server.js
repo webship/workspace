@@ -1277,10 +1277,10 @@ ${avatarOn ? `<script src="${assetUrl('/assistant-avatar-ui.js')}" defer></scrip
     <div uk-navbar>
       <div class="uk-navbar-left">
         <a class="uk-navbar-item uk-logo toolbar-logo" href="${HOME_URL()}">
-          <!-- The mark is square: width and height state its true ratio so UIKit's img reset (aspect-ratio from
-               attr(width)/attr(height), object-fit cover) cannot crop it. The rendered size comes from the stylesheet. -->
-          <img src="/${esc(style.logoOnLight)}" alt="Webship" width="400" height="400" class="brand-logo brand-logo-on-light">
-          <img src="/${esc(style.logoOnDark)}" alt="Webship" width="400" height="400" class="brand-logo brand-logo-on-dark">
+          <!-- width and height are the file's own, so UIKit's img reset (aspect-ratio from attr(width)/attr(height),
+               object-fit cover) neither crops a square mark nor boxes a wide wordmark. The height comes from the stylesheet. -->
+          <img src="/${esc(style.logoOnLight)}" alt="Webship" width="${style.logoOnLightSize.width}" height="${style.logoOnLightSize.height}" class="brand-logo brand-logo-on-light">
+          <img src="/${esc(style.logoOnDark)}" alt="Webship" width="${style.logoOnDarkSize.width}" height="${style.logoOnDarkSize.height}" class="brand-logo brand-logo-on-dark">
           <span class="toolbar-product">${esc(style.workspaceName)}</span>
         </a>
         ${topbarHtml('start')}

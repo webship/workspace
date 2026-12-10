@@ -107,17 +107,42 @@ function loadStyleFile() {
   }
 }
 
+// The logo's own width and height, for the img tag: UIKit's image reset takes the ratio from those
+// attributes, so a wide wordmark boxed as a square would be unreadable. SVG viewBox or width/height,
+// PNG header; anything else keeps the square default.
+const PUBLIC_DIR = path.join(__dirname, 'public');
+function imageSize(file) {
+  const square = { width: 400, height: 400 };
+  let b;
+  try { b = fs.readFileSync(path.join(PUBLIC_DIR, String(file))); } catch (_) { return square; }
+  if (b.length > 24 && b.toString('latin1', 1, 4) === 'PNG') {
+    return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
+  }
+  const head = b.toString('utf8', 0, 4096);
+  const svg = head.match(/<svg\b[^>]*>/i);
+  if (!svg) return square;
+  const attr = (n) => { const m = svg[0].match(new RegExp(`\\b${n}="([^"]+)"`, 'i')); return m ? m[1] : ''; };
+  const box = attr('viewBox').trim().split(/[\s,]+/).map(Number);
+  if (box.length === 4 && box[2] > 0 && box[3] > 0) return { width: box[2], height: box[3] };
+  const w = parseFloat(attr('width')), h = parseFloat(attr('height'));
+  return w > 0 && h > 0 ? { width: w, height: h } : square;
+}
+
 function styleSettings() {
   const s = { ...(loadSettings().style || {}), ...loadStyleFile() };
   const one_of = (v, allowed, fallback) => (allowed.includes(String(v)) ? String(v) : fallback);
+  const logoOnLight = s.logo_on_light || 'logo.png';
+  const logoOnDark = s.logo_on_dark && s.logo_on_dark !== 'logo.png' ? s.logo_on_dark : 'logo-dark.png';
   return {
     workspaceName: typeof s.workspace_name === 'string' && s.workspace_name.trim() ? s.workspace_name.trim() : 'Workspace',
     mode: one_of(s.mode, ['light', 'dark', 'system'], 'light'),
     editorTheme: one_of(s.editor_theme, ['auto', 'light', 'dark'], 'auto'),
-    logoOnLight: s.logo_on_light || 'logo.png',
+    logoOnLight,
+    logoOnLightSize: imageSize(logoOnLight),
     // The shipped mark is blue; on a dark page it is the same mark in white. A dark logo that was never
     // chosen (empty, or still the shipped blue file) is the white one; a file of your own is kept.
-    logoOnDark: s.logo_on_dark && s.logo_on_dark !== 'logo.png' ? s.logo_on_dark : 'logo-dark.png',
+    logoOnDark,
+    logoOnDarkSize: imageSize(logoOnDark),
     faviconSvg: s.favicon_svg || '',
     faviconPng: s.favicon_png || 'favicon.png',
     // A separate, larger file: a home-screen icon is 180px, and the 32px tab icon blown up to that
@@ -582,6 +607,7 @@ function exposureRisk() {
 }
 
 module.exports = {
+  imageSize,
   RESERVED_WORKSPACES,
   appVersion, appVersionInfo, versionInfoOf, exposureRisk,
   sourceOf,

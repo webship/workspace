@@ -44,6 +44,7 @@ page_size: 50
 page_sort: newest
 
 # Brand assets, from core/workspace-app/public/. The blue mark on a light page, the same mark in white on a dark one.
+# Any shape: the toolbar keeps the file's own ratio at its height, so a wide wordmark stays readable.
 logo_on_light: logo.png
 logo_on_dark: logo-dark.png
 favicon_svg:
