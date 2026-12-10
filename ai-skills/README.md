@@ -60,4 +60,4 @@ bash cmd-tools-ai-items.sh <name> --install   # then restart the session
 ```
 
 Sharing a skill with the team stays manual, through an issue and a PR on
-dev-ai-agents — deliberately, so nothing lands in a shared repository by a button press.
+the shared agents repository — deliberately, so nothing lands in a shared repository by a button press.
