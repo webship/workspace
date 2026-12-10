@@ -16,7 +16,7 @@
  *     left the workspace. A symlink out of the tree is the case the segment check alone misses.
  *   - **Noise is named, not guessed at.** The workspace's own plumbing (`cmd-*.sh`, the
  *     `*.code-workspace`, `README`/`AGENTS`/`CLAUDE`) and the directories nobody browses
- *     (`node_modules`, the `dev-ai-agents` checkout, dotfiles) are excluded by name. Everything else is
+ *     (`node_modules`, the shared agents checkout, dotfiles) are excluded by name. Everything else is
  *     shown, whatever its extension — the point of the change is that nothing in the folder hides.
  */
 
