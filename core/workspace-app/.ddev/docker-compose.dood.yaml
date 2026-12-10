@@ -33,7 +33,7 @@ services:
       # Claude Code auth/config for the AI assistant chat.
       - ${HOME}/.claude:${HOME}/.claude
       - ${HOME}/.claude.json:${HOME}/.claude.json
-      # gh's auth, for reading and fetching from the private dev-ai-agents repo.
+      # gh's auth, for reading and fetching from private agent repositories.
       - ${HOME}/.config/gh:${HOME}/.config/gh
     environment:
       - WORKSPACE_ROOT=${HOME}/workspace

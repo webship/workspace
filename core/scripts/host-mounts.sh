@@ -69,7 +69,7 @@ PROBLEMS=0
 # installed — which is exactly when Docker would create it as root.
 DIRS=(
   "${HOME}/.claude"          # Claude Code's config, for the assistant chat
-  "${HOME}/.config/gh"       # gh auth, for the private dev-ai-agents repo
+  "${HOME}/.config/gh"       # gh auth, for private agent repositories
   "${HOME}/.local/bin"       # where user binaries live: twg, drupal-ci-local
 )
 

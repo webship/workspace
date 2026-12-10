@@ -11,7 +11,7 @@ dashboard with an agentic AI assistant, published to
 - New workspaces: **docs, agents, skills, prompts, recipes, components**
   (settings, per-folder scripts, backups dirs); reordered so AI Agents,
   AI Skills, Prompts, Docs lead the home page.
-- Cloned `upstream/dev-ai-agents` + `barmoog/ai-agents`; installed their Claude
+- Cloned the agent repositories; installed their Claude
   Code agents/skills into `~/.claude`; authored 16 `webship-workspace-*`
   agents (one per workspace folder).
 - Fixed `core/scripts/install/install.sh` (wrote empty env values on fresh

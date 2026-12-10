@@ -9,7 +9,7 @@ Workspace dashboard and modernized the tooling. Companion docs:
 
 | Time | Event |
 |---|---|
-| ~00:30 | Session start: remove Gleap tooling + `core/assets`; new workspaces (docs/agents/skills/recipes/components); clone dev-ai-agents + ai-agents; 16 `webship-workspace-*` agents authored |
+| ~00:30 | Session start: remove Gleap tooling + `core/assets`; new workspaces (docs/agents/skills/recipes/components); clone the agent repositories; 16 `webship-workspace-*` agents authored |
 | 01:48 | `fdceb18` first push: dashboard v1 + new workspaces + team-install fixes (branch corrected to `1.0.x`, made default) |
 | ~02:30–03:30 | Dashboard iterations: DDEV-hosting battle (host firewall blocks container→host → Docker-outside-of-Docker), Express → basic `node:http` + HTMX rewrite |
 | 03:38 | `79e5b3b` UIKit design system + DDEV lifecycle buttons + live status badges |

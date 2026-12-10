@@ -32,7 +32,7 @@ node_modules/
 # and Leiden clustering is not bit-stable, so they diff fully on every rebuild.
 graphify-out/
 
-# The dev-ai-agents checkout cmd-tools-ai-items.sh keeps for syncing.
+# The shared agents checkout cmd-tools-ai-items.sh keeps for syncing.
 ai-agents/dev-ai-agents/
 ai-skills/dev-ai-agents/
 ai-prompts/dev-ai-agents/

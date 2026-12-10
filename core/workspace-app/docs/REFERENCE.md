@@ -526,7 +526,7 @@ bash cmd-tools-ai-items.sh my-draft --install           # here  -> ~/.claude
 
 Omit the name to act on all of them. On the dashboard the same rows carry **installed** / **workspace only** / **shared** labels, and anything that exists only in the shared repo gets **Fetch to ~/.claude** and **Copy here to edit** buttons. Restart your Claude Code session to pick up a fetch.
 
-Sharing the other way — a draft here becoming a PR on dev-ai-agents — stays a deliberate act through the issue/PR agents, never automatic.
+Sharing the other way — a draft here becoming a PR on the shared agents repository — stays a deliberate act through the issue/PR agents, never automatic.
 
 ## GitLab CI locally (the green-gate)
 

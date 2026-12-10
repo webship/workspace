@@ -82,4 +82,4 @@ Nothing to install — the next screen you start from this prompt picks the edit
 New screen form reads the file at the moment you open it.
 
 Sharing a prompt with the team stays manual, through an issue and a PR on
-dev-ai-agents — deliberately, so nothing lands in a shared repository by a button press.
+the shared agents repository — deliberately, so nothing lands in a shared repository by a button press.
