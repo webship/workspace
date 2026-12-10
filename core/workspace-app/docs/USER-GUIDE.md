@@ -432,6 +432,11 @@ command cannot contain `$` or a backtick; use an option for a value. Everything 
 `core/config/row-actions.yml`, and **Reset to the defaults** (in Definition) puts it all back. Hiding
 only takes a command out of the menu; it does not switch the command off.
 
+A workspace can ship a layout of its own in `core/config/row-actions.defaults.yml`, the same shape:
+the rows its team starts from, buttons hidden for everyone, actions everyone gets. It is read under
+`row-actions.yml`: a key you save (rows, hidden, show, menus) replaces the shipped one, the actions of
+both are listed with yours winning on an id, and a reset goes back to the shipped layout.
+
 ### End Claude Code, and pick it up again
 
 A screen running Claude Code offers **Exit Claude Code (/exit)**, in the card's **SCREENS** menu and on

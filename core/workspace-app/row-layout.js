@@ -39,6 +39,11 @@
  *
  * What the page can offer to reorder or hide is what has been SEEN on project rows: every menu this
  * rearranges is recorded in core/config/row-actions.seen.json.
+ *
+ * A workspace can ship a layout of its own: core/config/row-actions.defaults.yml, the same shape, read
+ * under row-actions.yml. A key the saved file has (rows, hidden, show, menus) replaces the shipped one;
+ * the actions of both are listed, the saved file's winning on an id. Deleting row-actions.yml goes back
+ * to the shipped layout, and without one to the defaults here.
  */
 
 const fs = require('fs');
@@ -130,6 +135,7 @@ const hasMenu = (id) => (BUILTIN_BUTTONS.find((b) => b.id === id) || {}).menu !=
 const takesColumns = (id) => hasMenu(id) && (BUILTIN_BUTTONS.find((b) => b.id === id) || {}).columns !== false;
 
 function layoutFile() { return process.env.ROW_ACTIONS_FILE || path.join(CONFIG_DIR, 'row-actions.yml'); }
+function defaultsFile() { return process.env.ROW_ACTIONS_DEFAULTS_FILE || path.join(CONFIG_DIR, 'row-actions.defaults.yml'); }
 function seenFile() { return process.env.ROW_ACTIONS_SEEN_FILE || path.join(CONFIG_DIR, 'row-actions.seen.json'); }
 function historyFile() { return process.env.ROW_ACTIONS_HISTORY_FILE || path.join(CONFIG_DIR, 'row-actions.history.jsonl'); }
 
@@ -446,7 +452,23 @@ function customToDoc(c) {
 }
 
 /** The layout as the file stores it. */
+/** The actions the shipped layout carries, by id, in the shape the file is written in. */
+function shippedActions() {
+  if (!defaultsMtime()) return {};
+  const { raw, error } = readLayoutFile(defaultsFile());
+  const out = {};
+  for (const c of (!error && raw && Array.isArray(raw.custom)) ? raw.custom : []) {
+    const e = cleanCustom(c);
+    if (e && !customRefusal(e) && !out[e.id]) out[e.id] = JSON.stringify(customToDoc(e));
+  }
+  return out;
+}
+
+// A shipped action that was not changed is not written: the saved file holds one's own actions and one's
+// own versions of shipped ones, so a change to the shipped file still shows, and deleting a shipped action
+// from the page brings it back from there.
 function toDoc(layout) {
+  const shipped = shippedActions();
   return {
     rows: layout.rows.map((l) => [...l]),
     hidden: [...layout.hidden],
@@ -458,7 +480,7 @@ function toDoc(layout) {
       { groups: [...m.groups], hidden_groups: [...m.hiddenGroups], hidden_entries: [...m.hiddenEntries],
         ...(m.columns && m.columns.length > 1 ? { columns: m.columns.map((c) => [...c]) } : {}),
         ...(Object.keys(m.order || {}).length ? { order: Object.fromEntries(Object.entries(m.order).map(([g, k]) => [g, [...k]])) } : {}) }])),
-    custom: layout.custom.map(customToDoc),
+    custom: layout.custom.map(customToDoc).filter((c) => shipped[c.id] !== JSON.stringify(c)),
   };
 }
 
@@ -475,22 +497,54 @@ let cache = { at: 0, mtime: -1, file: '', layout: null };
 function layoutMtime() {
   try { return fs.statSync(layoutFile()).mtimeMs; } catch (_) { return 0; }
 }
+function defaultsMtime() {
+  try { return fs.statSync(defaultsFile()).mtimeMs; } catch (_) { return 0; }
+}
 
-/** The current layout, re-read at most every 2s (like workspaces.js) and whenever the file changes. */
-function loadRowLayout() {
-  const file = layoutFile();
-  const now = Date.now();
-  if (cache.layout && cache.file === file && now - cache.at < 2000) return cache.layout;
-  const mtime = layoutMtime();
-  if (cache.layout && cache.file === file && cache.mtime === mtime) { cache.at = now; return cache.layout; }
+/** One layout file as written, and why it could not be read. */
+function readLayoutFile(file) {
   let raw = {};
   let error = '';
-  if (mtime) {
-    try { raw = yaml.load(fs.readFileSync(file, 'utf8')) || {}; } catch (err) { raw = {}; error = String(err.message || err).split('\n')[0]; }
-    if (!error && !withinBudget(raw)) { raw = {}; error = 'it is too large or too deeply nested to be a layout'; }
+  try { raw = yaml.load(fs.readFileSync(file, 'utf8')) || {}; } catch (err) { raw = {}; error = String(err.message || err).split('\n')[0]; }
+  if (!error && !withinBudget(raw)) { raw = {}; error = 'it is too large or too deeply nested to be a layout'; }
+  return { raw, error };
+}
+
+// The saved file over the shipped one. Rows are one key (`lines` is its old name): the saved file's rows,
+// whichever name, stand alone, so a shipped row never leaks under a saved one.
+function overlayLayouts(shipped, saved) {
+  const obj = (v) => ((v && typeof v === 'object' && !Array.isArray(v)) ? v : {});
+  const b = obj(shipped);
+  const o = obj(saved);
+  const out = {};
+  const rowsOf = (x) => (x.rows !== undefined ? { rows: x.rows } : x.lines !== undefined ? { lines: x.lines } : null);
+  Object.assign(out, rowsOf(o) || rowsOf(b) || {});
+  for (const key of ['hidden', 'show', 'menus']) {
+    if (o[key] !== undefined) out[key] = o[key]; else if (b[key] !== undefined) out[key] = b[key];
   }
-  const layout = normalizeLayout(raw);
-  layout.error = error;
+  const list = (v) => (Array.isArray(v) ? v : []);
+  const idOf = (c) => (c && typeof c === 'object' ? String(c.id || '').trim().toLowerCase() : '');
+  const ownIds = new Set(list(o.custom).map(idOf).filter(Boolean));
+  out.custom = [...list(o.custom), ...list(b.custom).filter((c) => !ownIds.has(idOf(c)))];
+  return out;
+}
+
+/** The current layout, re-read at most every 2s (like workspaces.js) and whenever either file changes. */
+function loadRowLayout() {
+  const file = `${layoutFile()}\n${defaultsFile()}`;
+  const now = Date.now();
+  if (cache.layout && cache.file === file && now - cache.at < 2000) return cache.layout;
+  const mtime = `${layoutMtime()}:${defaultsMtime()}`;
+  if (cache.layout && cache.file === file && cache.mtime === mtime) { cache.at = now; return cache.layout; }
+  const saved = layoutMtime() ? readLayoutFile(layoutFile()) : { raw: {}, error: '' };
+  const shipped = defaultsMtime() ? readLayoutFile(defaultsFile()) : { raw: {}, error: '' };
+  const layout = normalizeLayout(overlayLayouts(shipped.error ? {} : shipped.raw, saved.error ? {} : saved.raw));
+  layout.error = saved.error;
+  // The shipped layout, when there is one: the page says what a reset goes back to, and when it is unreadable.
+  layout.shipped = defaultsMtime() ? defaultsFile() : '';
+  layout.shippedError = shipped.error;
+  const savedIds = new Set(normalizeLayout(saved.raw).custom.map((c) => c.id));
+  layout.shippedIds = layout.custom.map((c) => c.id).filter((id) => !savedIds.has(id));
   cache = { at: now, mtime, file, layout };
   return layout;
 }
@@ -528,10 +582,10 @@ function resetRowLayout(expectedMtime) {
   invalidateRowLayout();
 }
 
-/** The file as text, or what it would be with the defaults. */
+/** The file as text, or what it would be: the shipped layout when there is one, else the defaults. */
 function definitionText() {
   try { return fs.readFileSync(layoutFile(), 'utf8'); } catch (_) {
-    return HEADER + yaml.dump(toDoc(normalizeLayout({})), { lineWidth: 120 });
+    return HEADER + yaml.dump(toDoc(loadRowLayout()), { lineWidth: 120 });
   }
 }
 
@@ -1274,8 +1328,9 @@ function rowActionsEditorHtml(message = '', pane = 0, { openButton = '' } = {}) 
         which failed; without it the first failure stops the rest. <code>on_error</code> runs when its step fails, and its result becomes the step's.</p>
     </details>
     <h4>Start again</h4>
-    <p class="uk-text-meta">Deletes <code>${esc(tildePath(layoutFile()))}</code>: every button goes back to its default row, every group and command
-      shows, and your own actions are removed.</p>
+    <p class="uk-text-meta">Deletes <code>${esc(tildePath(layoutFile()))}</code>: ${layout.shipped
+    ? `the rows, the menus and the actions go back to what <code>${esc(tildePath(layout.shipped))}</code> ships, and your own actions are removed.`
+    : 'every button goes back to its default row, every group and command shows, and your own actions are removed.'}</p>
     <button type="button" class="uk-button uk-button-danger uk-button-small arm-step"
       hx-post="/actions/row-layout-reset" hx-vals='{"mtime":"${mtime}","pane":"2"}' ${target} hx-trigger="confirmed-remove">Reset to the defaults</button>
   </form>`;
@@ -1284,6 +1339,7 @@ function rowActionsEditorHtml(message = '', pane = 0, { openButton = '' } = {}) 
   return `<div id="row-actions-editor">
     ${message}
     ${layout.error ? `<div class="msg error">${esc(layoutFile())} could not be read (${esc(layout.error)}), so the defaults are in use. Saving here replaces it.</div>` : ''}
+    ${layout.shippedError ? `<div class="msg error">${esc(defaultsFile())} could not be read (${esc(layout.shippedError)}), so the layout it ships is not in use.</div>` : ''}
     <ul class="uk-subnav uk-subnav-pill row-actions-tabs" uk-switcher="connect: #row-actions-panes; active: ${active}">
       <li><a href="#">Rows</a></li><li><a href="#">Activity</a></li><li><a href="#">Definition</a></li>
     </ul>
@@ -1384,6 +1440,8 @@ function arrangementFromForm(layout, form) {
 
 module.exports = {
   registerButton,
+  defaultsFile,
+  overlayLayouts,
   BUILTIN_BUTTONS,
   BUILTIN_IDS,
   DEFAULT_ROWS,

@@ -603,3 +603,67 @@ test('a plugin button registers like a built-in one, in its default row, once', 
   const l = rl.normalizeLayout({ rows: [['ddev'], []] });
   assert.ok(l.rows[0].includes('x-cloud'), 'a layout written before the plugin existed still places its button');
 });
+
+// A workspace ships a layout of its own (row-actions.defaults.yml), read under the saved file.
+function withShipped(text, fn) {
+  const file = path.join(tmp, 'row-actions.defaults.yml');
+  process.env.ROW_ACTIONS_DEFAULTS_FILE = file;
+  fs.writeFileSync(file, text);
+  try { fn(file); } finally {
+    delete process.env.ROW_ACTIONS_DEFAULTS_FILE;
+    fs.rmSync(file, { force: true });
+    fs.rmSync(process.env.ROW_ACTIONS_FILE, { force: true });
+    rl.invalidateRowLayout();
+  }
+}
+
+test('a shipped layout is the layout when nothing was saved, and a reset goes back to it', () => {
+  fs.rmSync(process.env.ROW_ACTIONS_FILE, { force: true });
+  withShipped('rows:\n  - [ddev, git, tests]\n  - [screens, composer, node, backup, clone, graph, rag, more]\nhidden: [ide]\n', (file) => {
+    const layout = rl.loadRowLayoutFresh();
+    assert.deepEqual(layout.rows[0].slice(0, 3), ['ddev', 'git', 'tests']);
+    assert.deepEqual(layout.rows[1], ['screens', 'composer', 'node', 'backup', 'clone', 'graph', 'rag', 'more']);
+    assert.deepEqual(layout.hidden, ['ide']);
+    assert.strictEqual(layout.shipped, file);
+    assert.strictEqual(layout.error, '');
+    assert.ok(rl.definitionText().includes('- git'), 'the definition pane shows the shipped layout, not the built-in rows');
+    rl.saveRowLayout(rl.normalizeLayout({ rows: [['tests', 'ddev']] }));
+    assert.deepEqual(rl.loadRowLayoutFresh().rows[0].slice(0, 2), ['tests', 'ddev'], 'a saved file wins');
+    rl.resetRowLayout();
+    assert.deepEqual(rl.loadRowLayoutFresh().rows[0].slice(0, 3), ['ddev', 'git', 'tests'], 'a reset is the shipped layout again');
+  });
+});
+
+test('a saved key replaces the shipped one; the actions of both are listed, the saved winning on an id', () => {
+  withShipped('rows:\n  - [tests, ddev]\nhidden: [clone]\ncustom:\n  - { id: cr, label: Shipped, button: ddev, group: drupal, when: ddev, command: ddev drush cr }\n  - { id: st, label: Status, button: ddev, group: drupal, when: ddev, command: ddev drush status }\n', () => {
+    // A hand-written file with no hidden key; the page always writes every key, as the effective layout.
+    fs.writeFileSync(process.env.ROW_ACTIONS_FILE, 'rows:\n  - [ddev, tests]\ncustom:\n  - { id: cr, label: Mine, button: ddev, group: drupal, when: ddev, command: ddev drush cr }\n');
+    const layout = rl.loadRowLayoutFresh();
+    assert.deepEqual(layout.rows[0].slice(0, 2), ['ddev', 'tests'], 'the saved rows');
+    assert.deepEqual(layout.hidden, ['clone'], 'hidden was not saved, so the shipped one stands');
+    assert.deepEqual(layout.custom.map((c) => `${c.id}:${c.label}`), ['cr:Mine', 'st:Status']);
+    assert.deepEqual(layout.shippedIds, ['st'], 'the action that comes from the shipped file alone');
+    // Saving writes only one's own actions: a shipped action is never copied into the saved file, so a
+    // change to the shipped file still shows, and deleting it from the page brings it back from there.
+    rl.saveRowLayout(layout);
+    assert.ok(!fs.readFileSync(process.env.ROW_ACTIONS_FILE, 'utf8').includes('Status'));
+    assert.deepEqual(rl.loadRowLayoutFresh().custom.map((c) => c.id), ['cr', 'st']);
+  });
+});
+
+test('a shipped layout that cannot be read is reported and left out; the saved file still counts', () => {
+  withShipped('rows: [\n', () => {
+    rl.saveRowLayout(rl.normalizeLayout({ hidden: ['backup'] }));
+    const layout = rl.loadRowLayoutFresh();
+    assert.ok(layout.shippedError, 'the page is told');
+    assert.strictEqual(layout.error, '');
+    assert.deepEqual(layout.hidden, ['backup']);
+    assert.deepEqual(layout.rows, rl.normalizeLayout({ hidden: ['backup'] }).rows, 'the defaults otherwise');
+  });
+});
+
+test('the overlay keeps a saved rows list alone, whichever name it uses', () => {
+  const out = rl.overlayLayouts({ rows: [['a']], hidden: ['x'], custom: [{ id: 'one' }] }, { lines: [['b']], custom: [{ id: 'ONE' }, { id: 'two' }] });
+  assert.deepEqual(out, { lines: [['b']], hidden: ['x'], custom: [{ id: 'ONE' }, { id: 'two' }] });
+  assert.deepEqual(rl.overlayLayouts(null, undefined), { custom: [] });
+});
