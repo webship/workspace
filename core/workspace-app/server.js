@@ -230,6 +230,11 @@ const SCRIPT_RE = /^cmd-[a-zA-Z0-9_.-]+\.sh$/;
 // Same default as fun-commands.sh; WORKSPACE_REPO() overrides both.
 const WORKSPACE_REPO = () => process.env.WORKSPACE_REPO || sourceOf('tooling', 'repo', 'webship/workspace');
 const WORKSPACE_REPO_REF = () => process.env.WORKSPACE_REPO_REF || sourceOf('tooling', 'ref', '1.0.x');
+// The core's own repository (`sources: core:`), where the version badge and the update hint look for the
+// core's releases. A template or a fork sets `sources: tooling:` to its own commands repository without
+// the badge comparing the core's version with that repository's tags. Without `core:`, as before: tooling.
+const CORE_HOST = () => sourceOf('core', 'host', sourceOf('tooling', 'host', 'github.com'));
+const CORE_REPO = (fallback = 'webship/workspace') => sourceOf('core', 'repo', sourceOf('tooling', 'repo', fallback));
 
 // Default navigation scheme: workspace subdomains under the hub domain
 // (workspace.ddev.site locally; hub_domain in settings.yml for a public
@@ -1361,7 +1366,7 @@ ${(() => {
 })()}
 ${body}
 <footer class="uk-section uk-section-xsmall uk-text-center uk-text-meta">
-  webship/workspace · container-based tooling · <a href="/">${esc(hereName())}</a>
+  ${esc(CORE_REPO())} · container-based tooling · <a href="/">${esc(hereName())}</a>
 </footer>
 </div>
 </body>
@@ -4626,8 +4631,8 @@ function pageActionsHtml(context) {
       // a fork, a mirror or a self-hosted GitLab has to land on its own. With no stamp there is no
       // release to point at, so it stays plain text rather than a link to nowhere; nor does a git
       // checkout past its release tag, whose commits are in no release.
-      const host = sourceOf('tooling', 'host', 'github.com');
-      const repo = sourceOf('tooling', 'repo', '');
+      const host = CORE_HOST();
+      const repo = CORE_REPO('');
       const tag = info.tag;
       const href = tag && repo ? `https://${host}/${repo}/releases/tag/${encodeURIComponent(tag)}` : '';
       const inner = `<span uk-icon="icon: tag; ratio: .8"></span><span class="action-label">${esc(shown)}</span>`;
@@ -7864,11 +7869,11 @@ Summarise what you changed and how to verify it`,
   }
 
   if (pathname === '/fragments/version-latest') {
-    const repo = sourceOf('tooling', 'repo', '');
+    const repo = CORE_REPO('');
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     return res.end(await versionCheck.updateHintHtml({
       // Only an installed tree is updated with the updater: a git checkout is updated with git.
-      current: appVersionInfo().from === 'stamp' ? appVersion() : '', repo, host: sourceOf('tooling', 'host', 'github.com'), esc,
+      current: appVersionInfo().from === 'stamp' ? appVersion() : '', repo, host: CORE_HOST(), esc,
     }));
   }
 

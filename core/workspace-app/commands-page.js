@@ -7,7 +7,7 @@ const fs = require('fs');
 const yaml = require('js-yaml');
 
 const { esc } = require('./html.mts');
-const { loadWorkspaces, workspaceDir } = require('./workspaces');
+const { loadWorkspaces, workspaceDir, sourceOf } = require('./workspaces');
 const { paginate, listControlsHtml, listPagerHtml } = require('./lists');
 const { tildePath } = require('./format.mts');
 const rl = require('./row-layout');
@@ -47,6 +47,9 @@ function describeTarget(e) {
 
 const scriptHref = (ws, file) => `/commands/s/${encodeURIComponent(ws)}/${encodeURIComponent(file)}`;
 
+// The commands repository, as server.js resolves it: the environment, then `sources: tooling:`.
+const toolingRepo = () => process.env.WORKSPACE_REPO || sourceOf('tooling', 'repo', 'webship/workspace');
+
 /** What a script can do, the same set the old Settings → Commands rows had, plus Run and Use in a command. */
 function scriptButtons(ws, file) {
   const w = encodeURIComponent(ws);
@@ -58,7 +61,7 @@ function scriptButtons(ws, file) {
     `<a class="uk-button uk-button-default uk-button-small" href="/commands/new?script=${encodeURIComponent(`${ws}/${file}`)}" title="A command that runs this script, with its arguments and what it runs on">${icon('plus-circle')} Use in a command</a>`,
     `<button class="uk-button uk-button-default uk-button-small" hx-get="/fragments/commands/clone/${w}/${f}" ${OUT}>${icon('copy')} Clone</button>`,
     `<button class="uk-button uk-button-default uk-button-small" hx-post="/actions/command-diff" ${withFile}>${icon('git-fork')} Diff repo</button>`,
-    `<button class="uk-button uk-button-default uk-button-small" hx-post="/actions/command-pull" ${withFile} title="Overwrite with the copy in webship/workspace; a differing local copy is kept under backups/">${icon('cloud-download')} Pull</button>`,
+    `<button class="uk-button uk-button-default uk-button-small" hx-post="/actions/command-pull" ${withFile} title="Overwrite with the copy in ${esc(toolingRepo())}; a differing local copy is kept under backups/">${icon('cloud-download')} Pull</button>`,
     `<button class="uk-button uk-button-secondary uk-button-small" hx-get="/fragments/commands/propose/${w}/${f}" ${OUT}>${icon('git-branch')} Propose PR</button>`,
   ].join('');
 }

@@ -17,10 +17,30 @@ const { sourceOf, appVersion } = require(path.join(app, 'workspaces'));
 
 test('the release URL is built from the configured source, not a hardcoded repo', () => {
   const row = versionEntry();
-  assert.match(row, /sourceOf\('tooling', 'host', 'github\.com'\)/);
-  assert.match(row, /sourceOf\('tooling', 'repo', ''\)/);
+  assert.match(row, /const host = CORE_HOST\(\)/);
+  assert.match(row, /const repo = CORE_REPO\(''\)/);
   assert.match(row, /https:\/\/\$\{host\}\/\$\{repo\}\/releases\/tag\/\$\{encodeURIComponent\(tag\)\}/);
   assert.ok(!/github\.com\/Webship\/workspace\/releases/.test(server), 'the repo must not be hardcoded');
+});
+
+// `sources: core:` is the core's own repository; `sources: tooling:` is this workspace's commands. A template
+// names its own commands repository without the badge comparing the core's version with its tags.
+test('the badge reads sources.core, and falls back to sources.tooling for a settings.yml from before it', () => {
+  assert.match(server, /const CORE_HOST = \(\) => sourceOf\('core', 'host', sourceOf\('tooling', 'host', 'github\.com'\)\)/);
+  assert.match(server, /const CORE_REPO = \(fallback = 'webship\/workspace'\) => sourceOf\('core', 'repo', sourceOf\('tooling', 'repo', fallback\)\)/);
+  const hint = server.slice(server.indexOf("pathname === '/fragments/version-latest'"), server.indexOf('versionCheck.updateHintHtml') + 400);
+  assert.match(hint, /const repo = CORE_REPO\(''\)/);
+  assert.match(hint, /host: CORE_HOST\(\)/);
+  assert.ok(!/sourceOf\('tooling', 'repo', ''\)/.test(server), 'nothing on the version side reads the tooling repository directly');
+});
+
+test('the commands page names the tooling repository from the setting, never as a literal', () => {
+  const commands = fs.readFileSync(path.join(app, 'commands-page.js'), 'utf8');
+  assert.match(commands, /const toolingRepo = \(\) => process\.env\.WORKSPACE_REPO \|\| sourceOf\('tooling', 'repo', 'webship\/workspace'\)/);
+  assert.match(commands, /Overwrite with the copy in \$\{esc\(toolingRepo\(\)\)\}/);
+  assert.ok(!/webship\/workspace[^']/.test(commands.replace(/'webship\/workspace'/g, '')), 'no literal repository name in the page');
+  assert.match(server, /groups\.push\(\{ id: 'repo', label: WORKSPACE_REPO\(\)/);
+  assert.match(server, /\$\{esc\(CORE_REPO\(\)\)\} · container-based tooling/);
 });
 
 // To the end of the entry, not a fixed number of characters: the comments around it grow, and a window
