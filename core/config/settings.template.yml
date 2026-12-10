@@ -57,8 +57,14 @@ git:
 sources:
   # Where a sync pulls from, and where a proposed change is filed. Change these to work from a
   # fork or a different host — nothing here is hardcoded. An env var still wins for a one-off run.
+  core:
+    # Where the core (the dashboard and the shared scripts) is released: the toolbar's version badge
+    # links its tag here and looks here for a newer release. Leave it alone unless the core is a fork.
+    host: github.com
+    repo: webship/workspace
   tooling:
-    # This workspace's own commands, scripts and dashboard.
+    # This workspace's own commands: what Compare, Diff, Pull and Propose PR on the commands page work
+    # against, and the name they show. A template or a fork names its own repository here.
     host: github.com
     repo: webship/workspace
     ref: 1.0.x

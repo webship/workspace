@@ -381,6 +381,12 @@ sources.ai_items.ref:
 sources.ai_items.repo:
   label: Repository
   info: Where the shared AI Agents, Skills and Prompts are pulled from.
+sources.core.host:
+  label: Host
+  info: Where the core is released. The version badge links there.
+sources.core.repo:
+  label: Core repository
+  info: Where the core (the dashboard and the shared scripts) is released. The version badge links its tag there and looks there for a newer release. Empty means the tooling repository.
 sources.tooling.host:
   label: Host
   info: Where the workspace tooling is pulled from when you sync it.
@@ -389,7 +395,7 @@ sources.tooling.ref:
   info: Branch to read the tooling from.
 sources.tooling.repo:
   label: Repository
-  info: Where this workspace's own commands and dashboard are pulled from and proposed to.
+  info: Where this workspace's own commands are pulled from and proposed to, and the name the commands page shows for them.
 storage.second:
   label: Second storage
   info: >-
