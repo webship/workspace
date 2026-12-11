@@ -211,6 +211,19 @@ function project_dump_beside() {
   return 0 ;
 }
 
+# What the backup left out (#1041), in the project's folder once its archive is extracted: the paths its platform's
+# plugin named (`<name>_backup_excludes`), from the list the archive carries, .webship/backup-excluded.txt. They are
+# named, so they can be made again (SuiteCRM: new keys for its API), and the list is taken away: it was the backup's.
+function restore_report_excluded() {
+  local list=".webship/backup-excluded.txt" names ;
+  [ -f "${list}" ] && [ ! -L "${list}" ] || return 0 ;
+  names="$(grep -v '^#' "${list}" | tr -d '\r' | grep -E '^[^[:cntrl:]]+$' | paste -sd, - | sed 's/,/, /g')" ;
+  [ -n "${names}" ] && echo "Not in this backup, as the project's platform plugin asked: ${names}. Make them again for this site (the plugin's README says how)." ;
+  rm -f "${list}" ;
+  rmdir .webship 2> /dev/null ;
+  return 0 ;
+}
+
 # A project put back from its archive (#951), in its folder once the archive is extracted: started (by DDEV, or its
 # runtime), then its database imported from the dump beside the archive, through the runtime layer's `ddev import-db`,
 # which hands it to the platform's plugin when one keeps the database, on DDEV as on the other runtimes. A project with
@@ -225,6 +238,7 @@ function project_dump_beside() {
 # when it was backed up), it ends with a line that says so, and with a code that is not 0.
 function restore_project_db() {
   local archive="$1" dump rc f empty='' ;
+  restore_report_excluded ;
   dump="$(project_dump_beside "${archive}")" ;
   if ! ddev start -y ; then
     # Another start of the same project at the same moment (a `ddev start --all`, the row's switch, a second window)

@@ -24,6 +24,31 @@ function resolve_workspace_item() {
   return 1 ;
 }
 
+# The paths a platform plugin leaves out of its projects' backups (webship/workspace#1041), one per line, relative to
+# the project's folder. A plugin declares `<name>_backup_excludes`, which prints them, beside its `<name>_is_project`;
+# every plugin that says the project in <dir> is its own is asked. A path is taken only when it stays in the project:
+# never absolute, never with a `..`, never the project itself. Any other line is named on stderr and left out of the
+# list, so the backup still holds it, as it held everything before.
+function backup_excludes_for() {
+  local dir="$1" fn p line ;
+  declare -F rt_find_project > /dev/null && { rt_find_project "${dir}" > /dev/null 2>&1 || return 0 ; } ;
+  while read -r fn ; do
+    p="${fn%_backup_excludes}" ;
+    [ -n "${p}" ] && declare -F "${p}_is_project" > /dev/null || continue ;
+    "${p}_is_project" "${dir}" > /dev/null 2>&1 || continue ;
+    while IFS= read -r line || [ -n "${line}" ] ; do
+      line="${line%$'\r'}" ;
+      while [ "${line#./}" != "${line}" ] ; do line="${line#./}" ; done
+      while [ "${line%/}" != "${line}" ] ; do line="${line%/}" ; done
+      [ -n "${line}" ] || continue ;
+      case "/${line}/" in
+        //*|*/../*|/./|/~*) echo "The ${p} plugin named '${line}' for a backup to leave out: not a path inside the project, so it is backed up." >&2 ; continue ;;
+      esac
+      echo "${line}" ;
+    done < <( ( cd "${dir}" && "${fn}" ) 2> /dev/null )
+  done < <(declare -F | awk '{print $3}' | grep '_backup_excludes$' | sort)
+}
+
 # Archive one workspace item into backups/<workspace>/.
 # Sets BACKUP_TIME and BACKUP_ARCHIVE for callers that need to name a sibling
 # file (the project workspaces write a database dump next to the tarball).
@@ -46,11 +71,35 @@ function backup_workspace_item() {
   BACKUP_ARCHIVE="${backups}/${doc_name}/${doc_name}---${name}--${BACKUP_TIME}.tar.gz";
   mkdir -p "${backups}/${doc_name}" ;
 
-  if ! tar -cvzf "${BACKUP_ARCHIVE}" "${target}" ; then
+  # The paths a platform plugin leaves out (#1041): per-site keys, say, which do not belong in an archive a person may
+  # hand to someone else. tar takes them literally and from the project's folder down (--anchored --no-wildcards), and
+  # the archive carries their list as <project>/.webship/backup-excluded.txt, so a Restore says what is not in it.
+  local -a excludes=() tar_args=() ;
+  local list="" manifest_dir="" path_ ;
+  if [ -d "${target}" ] ; then
+    while IFS= read -r path_ ; do [ -n "${path_}" ] && excludes+=("${path_}") ; done < <(backup_excludes_for "${target}")
+  fi
+  if [ "${#excludes[@]}" -gt 0 ] ; then
+    manifest_dir="$(mktemp -d)" || return 1 ;
+    {
+      echo "# Left out of this backup by the project's platform plugin (webship/workspace#1041), relative to the project:" ;
+      printf '%s\n' "${excludes[@]}" ;
+    } > "${manifest_dir}/backup-excluded.txt" ;
+    tar_args+=(--anchored --no-wildcards) ;
+    for path_ in "${excludes[@]}" ; do tar_args+=("--exclude=${target}/${path_}") ; list="${list}${list:+, }${path_}" ; done
+    tar_args+=(--exclude="${target}/.webship/backup-excluded.txt") ;
+    tar_args+=(--transform="s|^backup-excluded\.txt\$|${target//|/\\|}/.webship/backup-excluded.txt|") ;
+    tar_args+=(-C "${manifest_dir}" backup-excluded.txt -C "$(pwd)") ;
+  fi
+
+  if ! tar -cvzf "${BACKUP_ARCHIVE}" "${tar_args[@]}" "${target}" ; then
     rm -f "${BACKUP_ARCHIVE}" ;
+    [ -n "${manifest_dir}" ] && rm -rf "${manifest_dir}" ;
     echo "Backup failed for '${target}' — removed the incomplete archive." ;
     return 1 ;
   fi
+  [ -n "${manifest_dir}" ] && rm -rf "${manifest_dir}" ;
+  [ -n "${list}" ] && echo "Left out of the backup, as the project's platform plugin asks: ${list}." ;
 
   echo "Backed up ${target} to ${BACKUP_ARCHIVE}." ;
 }
