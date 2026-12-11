@@ -138,9 +138,11 @@ workspaces:
 # live inside each checkout, so nothing else collides.
 hub_domain: workspace.ddev.site
 
-# The Workspace's default language: what the AI Assistant answers in, listens for and speaks.
-# en-US, en-GB, ar-JO, ar-SA, ar-AE, ar-EG, fr-FR, de-DE, es-ES or tr-TR. assistant.speech_language,
-# when set, still pins the microphone and the voice on their own.
+# The Workspace's default language: what the dashboard is drawn in and what the AI Assistant answers
+# in, listens for and speaks. en-US, en-GB, ar-JO, ar-SA, ar-AE, ar-EG, fr-FR, de-DE, es-ES or tr-TR.
+# The dashboard has English and Arabic so far (ar-* draws it in Arabic, right to left); a language with
+# no strings yet draws it in English. Each person can choose another for their own browser from the
+# toolbar's language menu. assistant.speech_language, when set, still pins the microphone and the voice.
 language: en-US
 
 # Second storage: a folder on another disk that whole workspace folders can live on, each one a

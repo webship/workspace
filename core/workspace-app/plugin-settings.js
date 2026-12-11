@@ -28,7 +28,8 @@ const fileFor = (name) => `plugin.${name}.settings.yml`;
 function readPluginSettings(name) {
   const full = path.join(CONFIG_DIR, fileFor(name));
   try {
-    if (fs.existsSync(full)) return yaml.load(fs.readFileSync(full, 'utf8')) || {};
+    // A text setting may be written per language (`{ en: …, ar: … }`): i18n.mts.
+    if (fs.existsSync(full)) return require('./i18n.mts').flattenLanguages(yaml.load(fs.readFileSync(full, 'utf8')) || {}, fileFor(name));
   } catch (_) { /* unreadable: treated as empty */ }
   const legacy = LEGACY_KEYS[name];
   return (legacy && String(legacy).split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), loadSettings())) || {};

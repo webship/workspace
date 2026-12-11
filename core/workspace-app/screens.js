@@ -767,7 +767,7 @@ async function screensGridHtml() {
   const sessions = await listScreens();
   const toolbar = `
     <div class="uk-flex uk-flex-between uk-flex-middle uk-margin-small screens-toolbar">
-      <span class="uk-text-meta">${sessions.length} session${sessions.length === 1 ? '' : 's'}</span>
+      <span class="uk-text-meta">${esc(sessions.length === 1 ? require('./i18n.mts').t('{count} session', { count: 1 }) : require('./i18n.mts').t('{count} sessions', { count: sessions.length }))}</span>
       <div>
         <!-- One under another by default: a session row carries its name, its state, its log path and
              five verbs, and two of those side by side on a 1400px screen leaves each one narrower than

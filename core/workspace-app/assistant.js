@@ -181,6 +181,13 @@ async function assistantReply(message, ctx, thread = null, { voice = false, avat
       // The Workspace's default language (settings.yml `language:`): answer in it unless spoken to in another.
       const sp = require('./speech.mts');
       const lang = sp.workspaceLanguage(loadSettings());
+      // A person who chose another language for their own dashboard (the toolbar's language menu, i18n.mts)
+      // is answered in that one: it is the language the page around this panel is in.
+      const i18n = require('./i18n.mts');
+      const ui = i18n.currentLanguage();
+      if (i18n.uiLanguageOf(lang) !== ui) {
+        return `This person's dashboard is in ${i18n.englishName(ui)} (${ui}): answer in ${i18n.englishName(ui)}, unless the person writes to you in another language; then answer in theirs. Commands, paths and code stay as they are.`;
+      }
       return `The Workspace's language is ${sp.languageName(lang)} (${lang}): answer in it, unless the person writes to you in another language; then answer in theirs. Commands, paths and code stay as they are.`;
     })(),
     // What the activated plugins let the assistant reach (a tracker, a cloud), each with its own rules.

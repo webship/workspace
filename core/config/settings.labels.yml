@@ -251,6 +251,11 @@ hub_domain:
   info: Base domain for the dashboard and every project URL derived from it.
 language:
   label: Default language
+  info: >-
+    The language of the dashboard and of the AI Assistant. Arabic (ar-*) draws the dashboard right to
+    left; a language the dashboard has no strings for yet keeps it in English. Each person can choose
+    another for their own browser from the toolbar's language menu.
+  options: from:speech-languages
 milvus.attu_version:
   label: Attu version
   info: Image tag for Attu, the Milvus web UI.

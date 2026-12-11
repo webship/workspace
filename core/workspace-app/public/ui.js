@@ -2088,7 +2088,7 @@ document.addEventListener('click', (e) => {
     // say nothing. The text it IS given becomes the composer's aria-label as well, so with nothing
     // to display this carries the accessible name a textbox needs and `hidePlaceholder` below
     // blanks what is drawn. Configure one and it is both the visible text and the name.
-    placeholder: { text: cfg.placeholder || `Message the ${cfg.name || 'AI Assistant'}` },
+    placeholder: { text: cfg.placeholder || (window.wsT ? window.wsT('Message the {name}', { name: window.wsT(cfg.name || 'AI Assistant') }) : `Message the ${cfg.name || 'AI Assistant'}`) },
     styles: {
       container: {
         minHeight: '4.5rem',
@@ -2123,7 +2123,7 @@ document.addEventListener('click', (e) => {
     ];
     for (const [sel, label] of names) {
       for (const node of root.querySelectorAll(sel)) {
-        if (!node.getAttribute('aria-label')) node.setAttribute('aria-label', label);
+        if (!node.getAttribute('aria-label')) node.setAttribute('aria-label', window.wsT ? window.wsT(label) : label);
       }
     }
   };

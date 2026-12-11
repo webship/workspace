@@ -56,7 +56,9 @@ function loadYaml(file) {
 }
 
 function loadSettings() {
-  return loadYaml(path.join(CONFIG_DIR, 'settings.yml'));
+  // A text setting may be written per language (`{ en: …, ar: … }`): read as its English text, the
+  // others translated on the page (i18n.mts).
+  return require('./i18n.mts').flattenLanguages(loadYaml(path.join(CONFIG_DIR, 'settings.yml')), 'settings.yml');
 }
 
 // The environment, then settings.yml's `sources:`, then the shipped default —
@@ -208,7 +210,9 @@ function _loadWorkspacesFresh() {
     // workspace added from the dashboard can carry its icon and description without
     // a code change — which is the only way a new one gets anything but the folder
     // icon.
-    const own = wsSettings.presentation || {};
+    // A name may be written per language (`label: { en: Dev, ar: التطوير }`): English is what the code
+    // keys on, and the other languages go into the catalog the pages translate from (i18n.mts).
+    const own = require('./i18n.mts').flattenLanguages(wsSettings.presentation || {}, `workspace.${name}.settings.yml`);
     const pres = { ...(PRESENTATION[name] || { icon: 'tabler:folder', subtitle: name }), ...own };
 
     const kind = pres.kind || 'projects';

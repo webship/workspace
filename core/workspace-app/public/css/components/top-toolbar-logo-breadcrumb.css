@@ -141,3 +141,28 @@ html.dark .theme-icon-moon { display: none; }
   .uk-navbar-container.toolbar { position: static; }
   html { scroll-padding-top: 0.75rem; }
 }
+
+/* The language menu (i18n.mts): a quiet control like the theme toggle beside it, the code of the
+ * language the page is in next to its icon. */
+.lang-switch { padding: 0; }
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--ink);
+  padding: 0 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  min-height: 2.25rem;
+}
+.lang-toggle:hover { color: var(--link); }
+.lang-dropdown { min-width: 13rem; }
+.lang-dropdown .uk-nav > li > a { text-decoration: none; }
+.lang-dropdown .uk-nav > li.uk-active > a { font-weight: 600; }
+
+/* In a right-to-left page a version, a key and a path are still read left to right: 1.0.69-4-g9436750
+ * turned around is a different version. Isolated, each keeps its own order inside the Arabic around it. */
+html[dir="rtl"] code, html[dir="rtl"] kbd, html[dir="rtl"] .actions-version .action-label { direction: ltr; unicode-bidi: isolate; }

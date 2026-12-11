@@ -26,6 +26,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { flattenLanguages } from './i18n.mts';
 
 /** A plugin's manifest: the `workspacePlugin` block of its package.json, as far as the core reads it here. */
 export interface Manifest {
@@ -99,7 +100,7 @@ export function installedPlugins(): InstalledPlugin[] {
     const dir = packageDir(moduleName);
     if (!dir) continue;
     const pkg = readJson(path.join(dir, 'package.json'));
-    const m = pkg && pkg.workspacePlugin;
+    const m = pkg && pkg.workspacePlugin && flattenLanguages(pkg.workspacePlugin, `plugin:${pkg.workspacePlugin.name}`);
     if (!m || !m.name) continue;
     out.set(m.name, { name: m.name, module: moduleName, dir: fs.realpathSync(dir), manifest: m, version: pkg.version || '', description: pkg.description || '', spec: deps[moduleName] ?? '' });
   }
@@ -108,7 +109,7 @@ export function installedPlugins(): InstalledPlugin[] {
   for (const folder of folders) {
     const dir = path.join(PLUGINS_DIR, folder);
     const pkg = readJson(path.join(dir, 'package.json'));
-    const m: Manifest | null = (pkg && pkg.workspacePlugin) || (fs.existsSync(path.join(dir, 'index.js')) ? { name: folder } : null);
+    const m: Manifest | null = (pkg && pkg.workspacePlugin && flattenLanguages(pkg.workspacePlugin, `plugin:${pkg.workspacePlugin.name}`)) || (fs.existsSync(path.join(dir, 'index.js')) ? { name: folder } : null);
     if (!m || !m.name || out.has(m.name)) continue;
     out.set(m.name, { name: m.name, module: (pkg && pkg.name) || '', dir, manifest: m, version: (pkg && pkg.version) || '', description: (pkg && pkg.description) || '', spec: `plugins/${folder}` });
   }

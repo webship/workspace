@@ -225,7 +225,7 @@ function listControlsHtml(url, target, state, noun, extra, hidden, opts) {
       ${carriedInputs}
       <div class="lc-group lc-find">
       <input class="uk-input uk-form-small list-search" type="search" name="q" value="${esc(state.q)}"
-             placeholder="Search ${esc(noun)}…" aria-label="Search ${esc(noun)}"
+             placeholder="${esc(require('./i18n.mts').t('Search {noun}…', { noun: require('./i18n.mts').t(noun) }))}" aria-label="${esc(require('./i18n.mts').t('Search {noun}', { noun: require('./i18n.mts').t(noun) }))}"
              hx-get="${esc(url)}" hx-target="${esc(target)}" hx-swap="innerHTML"
              hx-trigger="${trigger}"
              hx-include="closest .list-controls" hx-vals='{"page":"1"}'>
@@ -283,14 +283,14 @@ function listPagerHtml(url, target, p, state, noun) {
               hx-trigger="change" hx-vals='{"page":"1"}'>${PAGE_SIZES.map((s) => `<option value="${s}"${String(s) === String(per) ? ' selected' : ''}>${s === 'all' ? 'All' : s}</option>`).join('')}</select>
     </label>`;
   if (p.pages === 1) {
-    return `<div class="list-pager">${sizer}<span class="uk-text-meta">${p.total} ${esc(noun)}</span></div>`;
+    return `<div class="list-pager">${sizer}<span class="uk-text-meta">${esc(require('./i18n.mts').t('{count} {noun}', { count: p.total, noun: require('./i18n.mts').t(noun) }))}</span></div>`;
   }
   return `
     <div class="list-pager">
       ${sizer}
       ${step(1, '«', p.page === 1, 'First page')}
       ${step(p.page - 1, '‹', p.page === 1, 'Previous page')}
-      <span class="uk-text-meta">${p.from}–${p.to} of ${p.total} ${esc(noun)} · page ${p.page} of ${p.pages}</span>
+      <span class="uk-text-meta">${esc(require('./i18n.mts').t('{from}–{to} of {total} {noun} · page {page} of {pages}', { from: p.from, to: p.to, total: p.total, noun: require('./i18n.mts').t(noun), page: p.page, pages: p.pages }))}</span>
       ${step(p.page + 1, '›', p.page === p.pages, 'Next page')}
       ${step(p.pages, '»', p.page === p.pages, 'Last page')}
     </div>`;

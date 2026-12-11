@@ -22,6 +22,10 @@ interface Window {
   htmx?: HtmxApi;
   /** The page head's preference store (a cookie on the hub domain, then localStorage). */
   wsPrefSet?: (key: string, value: string) => void;
+  /** The page head's language (i18n.mts): its code, 'ltr' or 'rtl', the person's own choice, and its strings. */
+  WS_I18N?: { lang: string; dir: 'ltr' | 'rtl'; own: string; strings: Record<string, string> };
+  /** The page head's lookup: the English text in the page's language, its `{name}`s filled from `vars`. */
+  wsT?: (text: string, vars?: Record<string, unknown>) => string;
   /** ui.js: flash the notices that just arrived in `el`. */
   flashResults?: (el: Element) => void;
   /** ui.js (10-rail-arranged): Commands → Rail's entries carry the group they are in; the form calls it. */

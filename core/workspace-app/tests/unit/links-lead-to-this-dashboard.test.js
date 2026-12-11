@@ -56,7 +56,7 @@ test('the address is kept across awaits, and two requests answered at once keep 
 });
 
 test('every request the server answers is answered inside its context', () => {
-  assert.match(server, /const server = http\.createServer\(\(req, res\) => withRequest\(req, \(\) => onRequest\(req, res\)\)\);/);
+  assert.match(server, /const server = http\.createServer\(\(req, res\) => withRequest\(req, \(\) => \{[\s\S]{0,400}?return onRequest\(req, res\);/, 'inside its context, and inside its language (#1118)');
   assert.match(server, /\nasync function onRequest\(req, res\) \{\n/);
   // The logo and the rail's "All workspaces" use HOME_URL(), the cards and backups wsUrl().
   assert.match(server, /class="uk-navbar-item uk-logo toolbar-logo" href="\$\{HOME_URL\(\)\}"/);
