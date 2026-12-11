@@ -762,6 +762,24 @@ matters, such as `workspaces:` (the order of the home page cards), has a handle 
 
 ![The Google sign-in lists in settings.yml](screenshots/settings/auth-google-lists.png)
 
+### Workspace templates
+
+A whole workspace from one YAML file: the brand, the languages, the plugins and their settings, the
+folders and their order, the menus and buttons, the labels, the themes, the trackers and the AI
+Assistant. **Settings → Templates**:
+
+- Paste the template, or **Upload a file**.
+- **Preview the changes** shows what is wrong with it, or each plugin step and each setting it would
+  change, with the value now and the template's.
+- **Apply** runs `plugins.sh --template` in a screen session: the plugins are required, activated and
+  installed, then the settings written. Applying it again changes nothing.
+- **Export this workspace** downloads this workspace as a template, with no secrets in it.
+
+From a terminal: `bash core/scripts/plugins.sh --template <file | https://… | npm package> [--dry-run]`
+and `bash core/scripts/plugins.sh --template-export [<file>]`. Every key of a template is an ordinary
+setting: `core/workspace-app/TEMPLATES.md` says where each one lands, and
+`core/workspace-app/templates/acme-workspace.template.yml` is an example.
+
 ### Delete a workspace
 
 A workspace that is **not used** can be deleted from the `workspaces:` list in `settings.yml`: its row

@@ -245,7 +245,7 @@ test('every command in every workspace folder has a description', () => {
 const id = (global: Record<string, unknown>, own?: Record<string, unknown> | null): { name: string; placeholder: string } => assistantIdentity({ assistant: global }, own ? { assistant: own } : null);
 
 test('with nothing configured it is the AI Assistant, and the composer says nothing', () => {
-  assert.deepStrictEqual(assistantIdentity(), { name: 'AI Assistant', placeholder: '' });
+  assert.deepStrictEqual(assistantIdentity(), { name: 'AI Assistant', placeholder: '', greeting: '' });
   // An empty field with a cursor in it already says "type here", and a prompt that suggests what to
   // ask narrows what gets asked. The empty string still has to REACH deep-chat: left unset, the
   // component renders its own library placeholder about `connect` and the demo property.
@@ -255,7 +255,7 @@ test('with nothing configured it is the AI Assistant, and the composer says noth
 
 test('a workspace renames its assistant for its own page and nowhere else', () => {
   assert.deepStrictEqual(id({ name: 'AI Assistant' }, { name: 'Design Assistant' }),
-    { name: 'Design Assistant', placeholder: '' });
+    { name: 'Design Assistant', placeholder: '', greeting: '' });
   // …and the global one is untouched by it, which is the half a per-page override gets wrong.
   assert.strictEqual(id({ name: 'AI Assistant' }).name, 'AI Assistant');
 });

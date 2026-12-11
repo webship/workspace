@@ -15,6 +15,11 @@
 ##                                                             machine: found, with the version, or missing, with
 ##                                                             how to install it (nothing is installed for you)
 ##   bash core/scripts/plugins.sh --restart                    restart the dashboard app, so it loads the change
+##   bash core/scripts/plugins.sh --template <file|url|npm spec> [--dry-run]
+##                                                             a workspace template: check it, say what changes, then
+##                                                             require/activate/install its plugins and write its settings
+##                                                             (core/workspace-app/TEMPLATES.md). Again: nothing changes.
+##   bash core/scripts/plugins.sh --template-export [<file>]   this workspace as a template (stdout, or the file)
 ##
 ## A plugin may need another plugin (its manifest's `needs`: a sites folder for a builder, the AI Agents
 ## folder for its agents). --require says what it needs; --activate and --install stop, with the exact
@@ -249,10 +254,11 @@ refuse_if_needed() {
   return 1 ;
 }
 
-verb="${1:-}"; name=""; with_needs=""; added_needs="";
+verb="${1:-}"; name=""; with_needs=""; added_needs=""; dry_run="";
 for arg in "${@:2}" ; do
   case "${arg}" in
     --with-needs) with_needs=1 ;;
+    --dry-run) dry_run=1 ;;
     *) [ -z "${name}" ] && name="${arg}" ;;
   esac
 done
@@ -486,6 +492,67 @@ case "${verb}" in
     done ;;
 
   --restart) restart_app ;;
+
+  --template)
+    # A workspace template (#1122): one YAML file of ordinary settings, from a file, an https address or an npm
+    # package (its workspace-template.yml, or the file its package.json names as "workspaceTemplate").
+    [ -n "${name}" ] || { echo "Which template? --template <file | https://… | npm spec>" ; exit 1 ; } ;
+    tpl_tmp="$(mktemp -d)" ; trap 'rm -rf "${tpl_tmp}"' EXIT ;
+    file="" ;
+    if [ -f "${name}" ] ; then
+      file="$(cd "$(dirname "${name}")" && pwd)/$(basename "${name}")" ;
+    elif [[ "${name}" =~ ^https:// ]] ; then
+      echo "→ fetching ${name}" ;
+      curl -fsSL --max-time 60 --max-filesize 524288 -o "${tpl_tmp}/template.yml" "${name}" || { echo "Not applied: ${name} could not be fetched. Nothing was changed." ; exit 1 ; } ;
+      file="${tpl_tmp}/template.yml" ;
+    elif [[ "${name}" =~ ^[A-Za-z0-9@][A-Za-z0-9@:/._#+~^-]*$ ]] ; then
+      echo "→ npm pack ${name}" ;
+      if ! ( cd "${tpl_tmp}" && npm pack --silent "${name}" > pack.txt 2> pack.err ) ; then
+        echo "Not applied: npm could not fetch ${name}. Nothing was changed." ; sed 's/^/  /' "${tpl_tmp}/pack.err" | tail -3 ; exit 1 ;
+      fi
+      tar -xzf "${tpl_tmp}/$(tail -1 "${tpl_tmp}/pack.txt")" -C "${tpl_tmp}" ;
+      inner="$(cd "${APP}" && node -e 'try { const p = require(process.argv[1]); process.stdout.write(String(p.workspaceTemplate || "")); } catch (_) {}' "${tpl_tmp}/package/package.json")" ;
+      case "${inner}" in *..*|/*) inner="" ;; esac
+      file="${tpl_tmp}/package/${inner:-workspace-template.yml}" ;
+      [ -f "${file}" ] || { echo "Not applied: ${name} has no workspace-template.yml (or a \"workspaceTemplate\" file in its package.json). Nothing was changed." ; exit 1 ; } ;
+    else
+      echo "Not applied: ${name} is not a file, an https:// address or an npm spec. Nothing was changed." ; exit 1 ;
+    fi
+    tpl() { ( cd "${APP}" && node workspace-template.mts "$@" ) ; }
+    tpl check "${file}" > "${tpl_tmp}/errors" || { echo "Not applied: the template does not hold to the schema (core/workspace-app/workspace-template.schema.json). Nothing was changed." ; cat "${tpl_tmp}/errors" ; exit 1 ; } ;
+    tpl plan "${file}" ;
+    [ -n "${dry_run}" ] && { echo "A dry run: nothing was changed." ; exit 0 ; } ;
+    changed="" ;
+    # The plugins first: a plugin's settings file is written by its install, and its folder joins the list.
+    while IFS=$'\t' read -r step arg ; do
+      [ -n "${step}" ] || continue ;
+      echo "→ --${step} ${arg}" ;
+      sub "--${step}" "${arg}" --with-needs 2>&1 | sed 's/^/    /' ;
+      [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "Stopped at --${step} ${arg}: what came before it stays; run the template again once that is fixed." ; exit 1 ; } ;
+      changed=1 ;
+    done < <(tpl steps "${file}") ;
+    out="$(tpl apply "${file}" "${name}")" || { echo "${out}" ; exit 1 ; } ;
+    echo "${out}" ;
+    echo "${out}" | grep -q '^  set ' && changed=1 ;
+    while IFS=$'\t' read -r -a words ; do
+      [ "${#words[@]}" -gt 0 ] || continue ;
+      echo "→ ai-items.sh ${words[*]}" ;
+      bash "${WORKSPACE_SCRIPTS}/ai-items.sh" "${words[@]}" 2>&1 | sed 's/^/    /' ;
+      changed=1 ;
+    done < <(tpl ai-steps "${file}") ;
+    if [ -n "${changed}" ] ; then
+      echo "Applied: $(tpl plan "${file}" | tail -1)" ;
+      restart_app ;
+    else
+      echo "Applied before: nothing changed." ;
+    fi ;;
+
+  --template-export)
+    if [ -n "${name}" ] ; then
+      ( cd "${APP}" && node workspace-template.mts export ) > "${name}" && echo "Written: ${name}. It holds no secrets: tokens and keys stay on this machine." ;
+    else
+      ( cd "${APP}" && node workspace-template.mts export ) ;
+    fi ;;
 
   *) usage ; exit 1 ;;
 esac

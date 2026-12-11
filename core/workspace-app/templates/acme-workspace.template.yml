@@ -1,0 +1,79 @@
+# Acme Workspace: an example workspace template (#1122).
+#
+#   bash core/scripts/plugins.sh --template core/workspace-app/templates/acme-workspace.template.yml --dry-run
+#   bash core/scripts/plugins.sh --template core/workspace-app/templates/acme-workspace.template.yml
+#
+# Every key is an ordinary setting of the core or of a plugin: see core/workspace-app/TEMPLATES.md for where each
+# one lands. A template carries no secrets; set tokens and keys on the machine afterwards (Settings).
+template: 1
+name: Acme Workspace
+version: 1.0.0
+description: A company workspace for a team that builds Drupal sites, tests them and keeps its docs, in English and Arabic.
+
+brand:
+  name: { en: Acme Workspace, ar: مساحة عمل أكمي }
+  short_name: { en: Acme, ar: أكمي }
+  tagline: { en: "Build, test and ship", ar: "ابنِ واختبر وانشر" }
+  footer: Acme · container-based tooling
+  links:
+    help: /help
+    docs: https://example.com/docs
+  tokens:
+    brand-primary: "#c2410c"
+    brand-secondary: "#7c2d12"
+    brand-accent: "#fed7aa"
+
+languages:
+  default: en-US
+  enabled: [en, ar]
+
+plugins:
+  require:
+    - "@webship.co/workspace-dev"
+    - "@webship.co/workspace-test"
+    - "@webship.co/workspace-docs"
+    - "@webship.co/workspace-ai-agents"
+    - "@webship.co/workspace-jira"
+  activate: [dev, test, docs, ai-agents, jira]
+  settings:
+    jira:
+      site: https://acme.atlassian.net
+      allow_writes: false
+
+workspaces:
+  - key: dev
+    label: { en: Development, ar: التطوير }
+    subtitle: { en: Sites in progress, ar: مواقع قيد العمل }
+  - key: test
+    label: { en: Testing, ar: الاختبار }
+  - key: docs
+    label: { en: Handbook, ar: الدليل }
+    noun: page
+  - key: ai-agents
+    label: { en: Agents, ar: الوكلاء }
+
+ui:
+  navigation:
+    global:
+      hidden: []
+  command_order:
+    global:
+      builders: []
+      tools: []
+
+labels:
+  brand.name:
+    label: Workspace name
+    info: What Acme calls this workspace, in each language.
+
+themes:
+  default: default
+  mode: light
+
+ai:
+  assistant:
+    name: { en: Acme Assistant, ar: مساعد أكمي }
+    greeting: { en: "Hello. Ask me about the sites, the tests or the handbook.", ar: "مرحبًا. اسألني عن المواقع أو الاختبارات أو الدليل." }
+    suggestions:
+      - What is running now?
+      - Build a new Drupal site in dev

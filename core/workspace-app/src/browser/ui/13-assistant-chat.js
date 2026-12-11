@@ -311,7 +311,7 @@
     if (!root || root.getElementById('ws-chat-chrome')) return;
     const st = document.createElement('style');
     st.id = 'ws-chat-chrome';
-    st.textContent = '.deep-chat-intro { display: none !important; }'
+    st.textContent = (cfg.greeting ? '' : '.deep-chat-intro { display: none !important; }')
       + (cfg.placeholder ? '' : '\n#text-input:empty::before { content: "" !important; }')
       + '\n:host([data-assistant-mic="off"]) #microphone-button { display: none !important; }';
     root.appendChild(st);
@@ -332,7 +332,8 @@
   // documentation for whoever is building a chat, not for whoever is using this one. An empty
   // introMessage is what keeps that out without putting anything of ours in its place; the bubble
   // it still draws around that emptiness is hidden by `chatChrome` above.
-  el.introMessage = { html: '<span></span>' };
+  // A workspace that wants one says so (settings.yml assistant.greeting, #1122): its words, as text.
+  el.introMessage = cfg.greeting ? { text: String(cfg.greeting) } : { html: '<span></span>' };
 
 
   // A build is minutes of work, so the component must not give up on the request.

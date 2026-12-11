@@ -71,6 +71,7 @@ An npm package `@webship.co/workspace-<name>` (repository `github.com/webship/wo
 - [Testing](core/docs/testing.md) — unit tests, the webship-js browser suite, and the webship-js step packs a project can add (`cmd-tools-testing.sh <project> --list-steps`).
 - [Releases](core/docs/releases.md) — versions, npm, and how changes land (issues and pull requests).
 - [The plugin contract](core/workspace-app/PLUGINS.md) — the manifest and the api, for plugin authors.
+- [Workspace templates](core/workspace-app/TEMPLATES.md) — a whole company workspace from one YAML file of settings: the core, its plugins and their settings.
 
 ## License
 
