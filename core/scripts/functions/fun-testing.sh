@@ -633,7 +633,19 @@ function testing_run() {
     [ "${profile}" == '_none_' ] || echo "  ${TESTING_PATH} belongs to the profile ${profile}: running with --profile ${profile}.";
   fi
   [ ! "${profile}" == '_none_' ] && filter="${filter} --profile \"${profile}\"";
-  [ ! "${TAGS}" == '_none_' ] && filter="${filter} --tags \"${TAGS}\"";
+  # A --tags you give replaces the project's default tag filter rather than narrowing it (#1103). A plugin's testing
+  # hook can write one into cucumber.js (`tags: process.env.CUCUMBER_TAGS || 'not @wip and not @development'`), and
+  # cucumber-js ANDs a --tags on the command line with the config's own: `@development and not @development` matched
+  # nothing. The tags then travel as CUCUMBER_TAGS, which such a config reads in place of its default. A config that
+  # does not read it gets them as --tags, as before. A run without --tags keeps the default.
+  if [ ! "${TAGS}" == '_none_' ] ; then
+    env_prefix="${env_prefix} CUCUMBER_TAGS=\"${TAGS}\"";
+    if grep -qs 'CUCUMBER_TAGS' "${project_path}/cucumber.js" ; then
+      filter="${filter} ";
+    else
+      filter="${filter} --tags \"${TAGS}\"";
+    fi
+  fi
   [ ! "${RETRY}" == '_none_' ] && filter="${filter} --retry ${RETRY}";
   # --dry-run compiles the suite and matches every step against the definitions without opening a
   # browser: seconds instead of the ~20 minutes a full suite takes, and it is what catches
