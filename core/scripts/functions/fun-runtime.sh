@@ -935,6 +935,12 @@ function rt_compose_generic_web() {
 ${userns}    # The application's own server (rt_serve), as the host user, from the project's root, once its database takes
     # connections (start.sh, #850). setpriv execs (#983): runuser stayed as the first process and killed the server
     # 2 s after a stop, whatever the runtime's grace.
+    # The image's own ENTRYPOINT is cleared (#1051): the stack's start is the command, whatever the image's entrypoint
+    # does with its arguments (Jellyfin's is the server itself, which took them as its own and exited). init: true puts
+    # Docker's (and Podman's) init in front of it, which reaps orphaned processes and passes the stop on to start.sh, as
+    # an image's own tini did (Meilisearch's) - for every image, not only those that ship one.
+    entrypoint: []
+    init: true
     command: ["setpriv", "--reuid=www-data", "--regid=www-data", "--init-groups", "--", "bash", "/var/www/html/.webship/runtime/start.sh"]
     working_dir: /var/www/html
     environment:
@@ -993,7 +999,10 @@ function rt_compose_daemons() {
         UID: "$(id -u)"
         GID: "$(id -g)"
     image: webship-${name}-web
-${userns}    command: ["setpriv", "--reuid=www-data", "--regid=www-data", "--init-groups", "--", "bash", "/var/www/html/.webship/runtime/daemons.sh"]
+${userns}    # The image's ENTRYPOINT cleared, with the runtime's init in front, as for the web service (#1051).
+    entrypoint: []
+    init: true
+    command: ["setpriv", "--reuid=www-data", "--regid=www-data", "--init-groups", "--", "bash", "/var/www/html/.webship/runtime/daemons.sh"]
     # TERM for the tasks, not the web image's own stop signal (Apache's WINCH), which a task does not stop on.
     stop_signal: SIGTERM
     environment:
