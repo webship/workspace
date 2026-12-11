@@ -60,6 +60,12 @@ bash cmd-tools-testing.sh mysite --remove-steps diffy         # exactly what --a
 - **Examples** are copied, never over a file, and stay when the pack is removed (the command says so). The
   files they use (an image to upload, a document) come along, from the pack's `tests/assets/` and
   `tests/fixtures/` into the project's own: the features name them from there.
+- **Tags replace the default filter.** A platform plugin's testing hook may write a default tag filter into
+  `cucumber.js` (`tags: process.env.CUCUMBER_TAGS || 'not @wip and not @must-fail and not @development'`), which
+  keeps a lane such as the app's development mode out of a normal run. `--run --tags <expression>` hands its
+  expression over as `CUCUMBER_TAGS`, so it takes the default's place: `--run --tags @development` runs that lane.
+  A `cucumber.js` that does not read `CUCUMBER_TAGS` gets the expression as `--tags`, and a run without `--tags`
+  keeps the project's default.
 - **A suggestion, never an install:** setting testing up reads the site's front page (a generator meta tag,
   Bootstrap's CSS or JS) and prints the pack that would fit it.
 - **In the dashboard**, a site's **Tests** menu has the same: **Extra steps…** (every pack with its logo,
