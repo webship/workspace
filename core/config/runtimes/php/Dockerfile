@@ -3,14 +3,20 @@
 # web image carries it), the MariaDB client, and msmtp sending PHP's mail to the stack's Mailpit. Files are written
 # as the host user (UID/GID), as DDEV does. pcntl is built in, as DDEV's web image has it: the daemons of PHP apps fork
 # and stop on a signal with it (Phorge's phd, Laravel's queue workers, Symfony Messenger), and the build checks that PHP
-# loads it.
+# loads it. APCu is built from PECL and enabled, as DDEV's web image has it (#838): a platform that keeps its local memory
+# cache in APCu (Nextcloud's memcache.local) needs it. Its settings stay PHP's defaults; a platform that wants it on the
+# command line too sets apc.enable_cli with rt_php_ini (#825). The build checks that PHP loads it.
 ARG PHP_VERSION=8.3
 FROM php:${PHP_VERSION}-apache
+# An ARG before FROM is gone after it: the release of APCu is named here.
+ARG APCU_VERSION=5.1.28
 RUN apt-get update && apt-get install -y --no-install-recommends git unzip curl patch less mariadb-client msmtp-mta \
       libpng-dev libjpeg62-turbo-dev libfreetype6-dev libwebp-dev libzip-dev libicu-dev libxml2-dev \
   && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
   && docker-php-ext-install -j"$(nproc)" gd pdo_mysql mysqli zip intl opcache bcmath exif pcntl \
   && php -m | grep -qx pcntl \
+  && pecl install "apcu-${APCU_VERSION}" && docker-php-ext-enable apcu && rm -rf /tmp/pear \
+  && php -m | grep -qx apcu \
   && a2enmod rewrite headers expires \
   && mkdir -p /etc/mysql/conf.d && printf '[client]\nskip-ssl\n' > /etc/mysql/conf.d/webship.cnf \
   && for b in mysql mariadb mysqldump mariadb-dump ; do \

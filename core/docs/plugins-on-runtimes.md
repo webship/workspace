@@ -29,7 +29,7 @@ The stack a project gets (the `php` stack, `core/config/runtimes/php/Dockerfile`
 | | |
 | --- | --- |
 | Web | Apache with `mod_rewrite` and `AllowOverride All`, the docroot from `--docroot`. Not nginx |
-| PHP | 8.3 by default (`--php-version`), with gd, pdo_mysql, mysqli, zip, intl, opcache, bcmath, exif, pcntl; `memory_limit` 1G |
+| PHP | 8.3 by default (`--php-version`), with gd, pdo_mysql, mysqli, zip, intl, opcache, bcmath, exif, pcntl, and APCu from PECL (its settings PHP's defaults: `apc.enable_cli` through `rt_php_ini`, #838); `memory_limit` 1G |
 | Tools in the web container | Composer 2, WP-CLI, git, unzip, curl, patch, the MariaDB client. No Node.js. The database has no TLS: the clients' wrappers in `/usr/local/bin` add `--skip-ssl` after the options about option files (`--defaults-file` and its kind) and before everything else, so `mysqldump -- <database> <table>` works |
 | Database | MariaDB 10.11 by default (`--database=mariadb:<v>`), on the host `db`, port 3306: database `db`, user `db`, password `db`, root password `root` |
 | Mail | Mailpit on the host `mail`. PHP's `mail()` goes there. An app that speaks SMTP uses `mail`, port 1025, no login |
