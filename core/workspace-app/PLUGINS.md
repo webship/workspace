@@ -499,6 +499,19 @@ and put it back, and every one of those asks it first, on every runtime (webship
 | `<name>_import_db <file>` | `ddev import-db --file=<file>`, `import_project_db`: the row's Import, a clone, a Restore from the backups list | Puts `<file>` back as the project's database: it checks the dump is whole first and touches nothing when it is not, says what it replaces, and reads both of the formats its export writes. |
 | `<name>_db_extension` | `export_project_db`, the row's Import list, a Restore from the backups list | Optional: the extension of the platform's own dumps, with its dot (`.dump`). Without it they are `.sql.gz`. |
 
+A platform can also name paths a backup leaves out of its projects (webship/workspace#1041,
+`core/scripts/functions/fun-backup-item.sh`): per-site keys that do not belong in an archive a person may hand to
+someone else (SuiteCRM's REST API keys, `public/legacy/Api/V8/OAuth2/private.key` and `public.key`).
+
+| Function | Called by | What it does |
+| --- | --- | --- |
+| `<name>_backup_excludes` | `backup_workspace_item`: the row's Backup and the backup scripts, for a project `<name>_is_project` claims | Optional. Prints paths relative to the project's folder, one per line, run in that folder. Each is left out of the archive, a folder whole, and taken literally from the project's folder down (`tar --anchored --no-wildcards`), never as a glob. A path that leaves the project (absolute, with a `..` component, `~…`, or the project itself) is refused, named, and backed up. |
+
+The archive carries the list as `<project>/.webship/backup-excluded.txt`. A Restore from the backups list names those
+paths ("Not in this backup, as the project's platform plugin asked: …") and removes the list, so the plugin's README
+should say how to make them again (SuiteCRM: new keys, which sign out the API clients' tokens). A project the hook does
+not claim, or no hook, is backed up whole, as before.
+
 While a platform's own `<name>_export_db` or `<name>_import_db` runs, `ddev export-db` and `ddev import-db`
 are DDEV's (or the runtime layer's) own: the hook is not asked again (`RT_DB_HOOK_ACTIVE`), so a platform
 that keeps a database of its own beside DDEV's can dump that one too, and never calls itself back.
