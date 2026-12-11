@@ -2172,5 +2172,7 @@
   "Search {noun}": "البحث في {noun}",
   "No {noun} match that.": "لا {noun} تطابق ذلك.",
   "No {noun} yet.": "لا {noun} بعد.",
-  "Documentation": "التوثيق"
+  "Documentation": "التوثيق",
+  "English": "الإنجليزية",
+  "Arabic": "العربية"
 }

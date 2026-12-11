@@ -13,6 +13,9 @@
 #             not what its name already says.
 #   options   turns the field into a dropdown: value -> what the reader sees.
 #   number    turns it into a number input: min, max, step, and a unit shown beside it.
+#   languages true: a text the owner may write in each language. The form shows one input per
+#             language the dashboard speaks (English first, required) and writes one string, or
+#             { en: …, ar: … } when another language is filled (#1121).
 #
 # `options: from:speech-languages` is resolved from core/workspace-app/speech.js, which owns that
 # list because the resolver validates against it — one source, rather than a copy here that drifts.
@@ -24,15 +27,19 @@ brand.name:
   info: >-
     What this workspace is called in page titles, the sign-in page, the AI Assistant and the test report.
     One name, or one per language (en required).
+  languages: true
 brand.short_name:
   label: Short name
   info: The word beside the logo in the toolbar. Empty uses style.yml's workspace_name.
+  languages: true
 brand.tagline:
   label: Tagline
   info: A line above the home page's workspaces. Empty shows none.
+  languages: true
 brand.footer:
   label: Footer
   info: The footer's text on every page. Empty shows the core repository and "container-based tooling".
+  languages: true
 brand.logo:
   label: Logo
   info: A file under core/workspace-app/public/ for a light page. Empty uses style.yml's logo_on_light.
@@ -86,12 +93,14 @@ assistant.name:
     page belonging to no workspace; in a workspace's own file it renames the assistant on that
     workspace's page alone. `default` there means "whatever settings.yml says", so a rename in one
     place still reaches every page.
+  languages: true
 assistant.placeholder:
   label: What the box says when it is empty
   info: >-
     Ships as nothing: an empty field with a cursor in it already says "type here", and a prompt that
     suggests what to ask narrows what gets asked. `none` (or off / default / auto) means no
     placeholder. Whatever you write here is also the name a screen reader reads for that box.
+  languages: true
 assistant.command_clear:
   label: 'Voice command: clear the box'
   info: >-
@@ -368,14 +377,17 @@ presentation.kind:
 presentation.label:
   label: Card title
   info: What the workspace card on the dashboard home page is called.
+  languages: true
 presentation.noun:
   label: What one item is called
   info: >-
     The singular word for what this folder holds — project, recipe, agent — used in buttons and
     messages.
+  languages: true
 presentation.subtitle:
   label: Card subtitle
   info: The line under the title on that card. One short sentence saying what belongs in this folder.
+  languages: true
 profiles:
   label: Installation profiles
   info: The Drupal profiles this workspace rebuilds. Drag to reorder.

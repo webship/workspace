@@ -851,3 +851,8 @@ html.dark .row-item { background: transparent; }
   .settings-save { justify-content: flex-end; }
 }
 .settings-dirty { color: var(--warning-ink); font-weight: 600; }
+
+/* A text in each language (issue 1121): one input per language, each labelled with its name. */
+fieldset.settings-languages { border: 0; margin: 0; min-width: 0; }
+.settings-languages .settings-language { display: grid; gap: 0.125rem; }
+.settings-languages .settings-language + .settings-language { margin-top: 0.375rem; }
