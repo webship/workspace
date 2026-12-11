@@ -70,7 +70,20 @@ test('the php stack builds pcntl in, as DDEV\'s web image has it, and its build 
   for (const e of ['gd', 'pdo_mysql', 'mysqli', 'zip', 'intl', 'opcache', 'bcmath', 'exif', 'pcntl']) assert.ok(extensions.includes(e), `${e} is built in`);
   assert.ok(dockerfile.indexOf('php -m | grep -qx pcntl') > dockerfile.indexOf(built[0]), 'the build checks that PHP loads it, after it is built');
   const docs = fs.readFileSync(path.join(STACKS, '..', '..', 'docs', 'plugins-on-runtimes.md'), 'utf8');
-  assert.match(docs, /with gd, pdo_mysql, mysqli, zip, intl, opcache, bcmath, exif, pcntl;/, 'the docs list it');
+  assert.match(docs, /with gd, pdo_mysql, mysqli, zip, intl, opcache, bcmath, exif, pcntl[,;]/, 'the docs list it');
+});
+
+test('the php stack builds APCu from PECL at a named release, as DDEV\'s web image has it, and its build checks that PHP loads it (#838)', () => {
+  // Nextcloud keeps its local memory cache in APCu (memcache.local); without it the site runs with none.
+  const dockerfile = fs.readFileSync(path.join(STACKS, 'php', 'Dockerfile'), 'utf8');
+  assert.match(dockerfile, /^ARG APCU_VERSION=\d+\.\d+\.\d+$/m, 'a named release');
+  assert.ok(dockerfile.search(/^ARG APCU_VERSION=/m) > dockerfile.search(/^FROM /m), 'named after FROM, where the build stage sees it');
+  const install = dockerfile.indexOf('pecl install "apcu-${APCU_VERSION}" && docker-php-ext-enable apcu');
+  assert.ok(install > 0, 'built from PECL and enabled');
+  assert.ok(dockerfile.indexOf('php -m | grep -qx apcu') > install, 'the build checks that PHP loads it, after it is built');
+  assert.doesNotMatch(dockerfile.split('\n').filter((l) => !l.startsWith('#')).join('\n'), /apc\.enable_cli/, 'its settings stay PHP\'s defaults: a platform sets apc.enable_cli with rt_php_ini');
+  const docs = fs.readFileSync(path.join(STACKS, '..', '..', 'docs', 'plugins-on-runtimes.md'), 'utf8');
+  assert.match(docs, /pcntl, and APCu from PECL/, 'the docs list it');
 });
 
 test('`ddev wp` runs in the web container as the site\'s user, in the folder the builder is in, with its stdin', () => {
