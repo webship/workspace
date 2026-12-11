@@ -81,7 +81,7 @@ test('a folder is what it carries: DDEV, the runtime its compose.yaml names, or 
 
   assert.deepStrictEqual(rt.readProject(ddev), { runtime: 'ddev', name: 'my-ddev', root: ddev, port: '', type: 'drupal11', docroot: 'web', platform: '', namespace: '' });
   assert.strictEqual(rt.readProject(unnamed).name, 'no-name-here', "DDEV's own default name");
-  assert.deepStrictEqual(rt.readProject(docker), { runtime: 'docker', name: 'shop', root: docker, port: '41167', type: 'drupal', docroot: 'web', platform: '', namespace: '', mailPort: '', database: '10.11' });
+  assert.deepStrictEqual(rt.readProject(docker), { runtime: 'docker', name: 'shop', root: docker, port: '41167', type: 'drupal', docroot: 'web', platform: '', namespace: '', mailPort: '', database: '10.11', scheme: 'http' });
   assert.strictEqual(rt.readProject(podman).runtime, 'podman');
   assert.deepStrictEqual([rt.readProject(kube).runtime, rt.readProject(kube).namespace, rt.readProject(kube).port], ['kubernetes', 'ws-kube1', '30081']);
   assert.strictEqual(rt.readProject(plainCompose).runtime, 'none', 'a compose file the Workspace did not write');
@@ -267,7 +267,7 @@ test('lando: a .lando.yml the Workspace wrote is a Lando project; one of the pro
   const both = box.site('b', { 'compose.yaml': COMPOSE('b1', 'docker', 41904), '.lando.yml': landofile('b1', 41905) });
   // The block of a runtime in the file of another is none.
   const wrong = box.site('w', { '.lando.yml': landofile('w1', 41906).replace('runtime: lando', 'runtime: docker') });
-  assert.deepStrictEqual(rt.readProject(lando), { runtime: 'lando', name: 'wp-l1', root: lando, port: '41901', type: 'wordpress', docroot: '', platform: 'wordpress', namespace: '', mailPort: '41902', database: '10.11' });
+  assert.deepStrictEqual(rt.readProject(lando), { runtime: 'lando', name: 'wp-l1', root: lando, port: '41901', type: 'wordpress', docroot: '', platform: 'wordpress', namespace: '', mailPort: '41902', database: '10.11', scheme: 'http' });
   assert.strictEqual(rt.readProject(own).runtime, 'none');
   assert.strictEqual(rt.readProject(shipped).runtime, 'lando');
   assert.strictEqual(rt.readProject(both).runtime, 'docker');
@@ -300,7 +300,7 @@ test('docksal: a .docksal/ the Workspace wrote is a Docksal project, at its host
   const own = box.site('own', { '.docksal/docksal.env': 'DOCKSAL_STACK=default\n' });
   const bad = box.site('bad', { '.docksal/docksal.yml': yml('b', 'x"; rm -rf /') });
   const shipped = box.site('s', { '.docksal/docksal.yml': yml('s', 's.docksal.site'), '.ddev/config.yaml': 'name: s\n' });
-  assert.deepStrictEqual(rt.readProject(ds), { runtime: 'docksal', name: 'Ds_1', root: ds, port: '', type: 'drupal', docroot: 'web', platform: '', namespace: '', mailPort: '', database: '10.11', host: 'ds-1.docksal.site' });
+  assert.deepStrictEqual(rt.readProject(ds), { runtime: 'docksal', name: 'Ds_1', root: ds, port: '', type: 'drupal', docroot: 'web', platform: '', namespace: '', mailPort: '', database: '10.11', scheme: 'http', host: 'ds-1.docksal.site' });
   assert.strictEqual(rt.urlOf(rt.readProject(ds)), 'http://ds-1.docksal.site');
   assert.strictEqual(rt.readProject(own).runtime, 'none', "one of the project's own keeps the Docksal plugin's menu");
   assert.strictEqual(rt.urlOf(rt.readProject(bad)), '', 'a host name that is not one: no link');

@@ -486,6 +486,26 @@ function rt_is_platform() {
   [ "${type//-/_}" = "${name}" ] || [ "${claim//-/_}" = "${name}" ] ;
 }
 
+# The scheme of the project's own port (webship/workspace#1023): https when its platform serves TLS itself on that
+# port (rt_scheme https, or `scheme: https` in the x-webship block), else http. Any other value reads as http.
+function rt_url_scheme() {
+  [ "$(rt_meta scheme "$1")" = https ] && echo https || echo http ;
+}
+
+# A platform that serves TLS itself on the project's port says so after `ddev config` (#1023): rt_scheme https [dir].
+# rt_url, the dashboard's row link and the suite's LAUNCH_URL then say https://. It is kept in the x-webship block, so
+# it stays when the files are written again; `rt_scheme http` puts the default back. On DDEV it changes nothing (DDEV's
+# router serves https already), nor on Docksal (its proxy's address) or a Landofile of the project's own.
+function rt_scheme() {
+  local scheme="$1" found root ;
+  case "${scheme}" in http|https) ;; *) echo "rt_scheme: http or https, please." >&2 ; return 1 ;; esac
+  found="$(rt_find_project "${2:-$PWD}")" || { echo "rt_scheme: no project in ${2:-$PWD} (run it after 'ddev config')." >&2 ; return 1 ; } ;
+  [ "${found%% *}" = ddev ] && return 0 ;
+  root="${found#* }" ;
+  grep -q '^x-webship:' "${root}/$(rt_meta_file "${root}")" 2>/dev/null || { echo "rt_scheme: ${root} was not built by the Workspace (no x-webship block)." >&2 ; return 1 ; } ;
+  rt_meta_set scheme "${scheme}" "${root}" ;
+}
+
 # The address of the project's site.
 function rt_url() {
   local found rt root ;
@@ -493,12 +513,12 @@ function rt_url() {
   rt="${found%% *}" ; root="${found#* }" ;
   case "${rt}" in
     ddev) echo "https://$(sed -n 's/^name: *//p' "${root}/.ddev/config.yaml" | head -1).ddev.site" ;;
-    kubernetes) echo "http://$(rt_k8s_node_ip):$(rt_meta port "${root}")" ;;
+    kubernetes) echo "$(rt_url_scheme "${root}")://$(rt_k8s_node_ip):$(rt_meta port "${root}")" ;;
     # A Landofile of the project's own has no port of the Workspace: Lando's proxy address.
-    lando) if [ -n "$(rt_meta port "${root}")" ] ; then echo "http://127.0.0.1:$(rt_meta port "${root}")" ; else echo "https://$(rt_lando_app "${root}").lndo.site" ; fi ;;
+    lando) if [ -n "$(rt_meta port "${root}")" ] ; then echo "$(rt_url_scheme "${root}")://127.0.0.1:$(rt_meta port "${root}")" ; else echo "https://$(rt_lando_app "${root}").lndo.site" ; fi ;;
     # Docksal's own proxy answers for the project's host name.
     docksal) echo "http://$(rt_docksal_host "${root}")" ;;
-    *) echo "http://127.0.0.1:$(rt_meta port "${root}")" ;;
+    *) echo "$(rt_url_scheme "${root}")://127.0.0.1:$(rt_meta port "${root}")" ;;
   esac
 }
 
@@ -677,6 +697,9 @@ SERVE
 port="${1:-8000}" grace="${WEBSHIP_SERVE_GRACE:-1800}"
 served="${TMPDIR:-/tmp}/webship-served"
 code="$(curl -s -o /dev/null -m 10 -w '%{http_code}' "http://127.0.0.1:${port}/" 2> /dev/null)"
+# A server that speaks only TLS on its port (rt_scheme https, #1023) answers https, with its own certificate. A TLS
+# port refuses plain http at once, and 10 + 4 s stays inside the probe's timeout (15 s).
+if [ -z "${code}" ] || [ "${code}" = 000 ] ; then code="$(curl -sk -o /dev/null -m 4 -w '%{http_code}' "https://127.0.0.1:${port}/" 2> /dev/null)" ; fi
 if [ -n "${code}" ] && [ "${code}" != 000 ] ; then touch "${served}" ; exit 0 ; fi
 [ -f "${served}" ] && { echo "The application's server answered on port ${port} before, and does not now." ; exit 1 ; }
 up="$(ps -o etimes= -p 1 | tr -d ' ')"
@@ -779,7 +802,8 @@ x-webship:${platform:+
   port: ${port}${mail_port:+
   mail_port: ${mail_port}}${daemons:+
   daemons: ${daemons}}${RT_MEMORY:+
-  memory: \"${RT_MEMORY}\"}
+  memory: \"${RT_MEMORY}\"}${RT_SCHEME:+
+  scheme: ${RT_SCHEME}}
 services:
 $(if [ "${stack}" = generic ] ; then rt_compose_generic_web "${rt}" "${name}" "${port}" "$(rt_stack_image "${lang}" "${lang_version}")" "${serve_port:-8000}" "${userns}" "${db}" "${db_wait}" "${root}" ; else cat <<WEB
   web:
@@ -1203,9 +1227,10 @@ function rt_compose() {
       # The tasks beside the web server (rt_daemon) stay too, and a generic stack's language and server (#841).
       local daemons stack ; daemons="$( [ -f "${root}/compose.yaml" ] && rt_meta daemons "${root}" )" ;
       stack="$( [ -f "${root}/compose.yaml" ] && rt_meta stack "${root}" )" ;
-      local RT_STACK_LANG RT_STACK_VERSION RT_SERVE_PORT RT_DB_WAIT RT_SERVE_GRACE RT_SERVE_PATIENCE RT_MEMORY ;
-      # The plugin's memory limits (rt_memory, #1044) stay too.
+      local RT_STACK_LANG RT_STACK_VERSION RT_SERVE_PORT RT_DB_WAIT RT_SERVE_GRACE RT_SERVE_PATIENCE RT_MEMORY RT_SCHEME ;
+      # The plugin's memory limits (rt_memory, #1044) stay too, and the scheme of its address (rt_scheme, #1023).
       RT_MEMORY="$( [ -f "${root}/compose.yaml" ] && rt_meta memory "${root}" )" ;
+      RT_SCHEME="$( [ -f "${root}/compose.yaml" ] && [ "$(rt_meta scheme "${root}")" = https ] && echo https )" ;
       if [ -f "${root}/compose.yaml" ] ; then
         RT_STACK_LANG="$(rt_meta language "${root}")" ; RT_STACK_VERSION="$(rt_meta language_version "${root}")" ; RT_SERVE_PORT="$(rt_meta serve_port "${root}")" ;
         RT_DB_WAIT="$(rt_meta db_wait "${root}")" ; RT_SERVE_GRACE="$(rt_meta serve_grace "${root}")" ; RT_SERVE_PATIENCE="$(rt_meta serve_patience "${root}")" ;
@@ -1222,7 +1247,7 @@ function rt_compose() {
           --webserver-type=generic) stack=generic ;; --webserver-type=*) stack=php ;;
         esac
       done
-      RT_STACK_LANG="${RT_STACK_LANG}" RT_STACK_VERSION="${RT_STACK_VERSION}" RT_SERVE_PORT="${RT_SERVE_PORT}" RT_DB_WAIT="${RT_DB_WAIT}" RT_SERVE_GRACE="${RT_SERVE_GRACE}" RT_SERVE_PATIENCE="${RT_SERVE_PATIENCE}" RT_MEMORY="${RT_MEMORY}" \
+      RT_STACK_LANG="${RT_STACK_LANG}" RT_STACK_VERSION="${RT_STACK_VERSION}" RT_SERVE_PORT="${RT_SERVE_PORT}" RT_DB_WAIT="${RT_DB_WAIT}" RT_SERVE_GRACE="${RT_SERVE_GRACE}" RT_SERVE_PATIENCE="${RT_SERVE_PATIENCE}" RT_MEMORY="${RT_MEMORY}" RT_SCHEME="${RT_SCHEME}" \
         rt_compose_write "${rt}" "${root}" "${name:-$(basename "${root}")}" "${type:-php}" "${docroot}" "${php:-8.3}" "${db:-10.11}" "${port:-$(rt_free_port)}" "${platform}" "${mail_port:-$(rt_free_port)}" "${daemons}" "${stack:-php}" || return 1 ;
       # What was written, as it is: a generic stack has no PHP, and the database is the project's (#890).
       if [ "${stack:-php}" = generic ] ; then
@@ -1911,7 +1936,8 @@ x-webship:${platform:+
   database: "${db}"
   port: ${port}${mail_port:+
   mail_port: ${mail_port}}${daemons:+
-  daemons: ${daemons}}
+  daemons: ${daemons}}${RT_SCHEME:+
+  scheme: ${RT_SCHEME}}
 recipe: lamp
 config:
   webroot: "${docroot:-.}"
@@ -2024,7 +2050,8 @@ x-webship:${platform:+
   php: "${php}"
   database: "${db}"
   port: ${port}${mail_port:+
-  mail_port: ${mail_port}}
+  mail_port: ${mail_port}}${RT_SCHEME:+
+  scheme: ${RT_SCHEME}}
 services:
   appserver:
     # The application's own server (rt_serve), as the host user, from the app's root, once its database takes
@@ -2102,8 +2129,10 @@ function rt_lando() {
         echo "${root}/.lando.yml is the project's own: the Workspace leaves it as it is." ; return 0 ;
       fi
       local name type docroot php db port platform mail_port daemons a stack="" ;
-      local RT_STACK_LANG RT_STACK_VERSION RT_SERVE_PORT RT_DB_WAIT RT_SERVE_GRACE ;
+      local RT_STACK_LANG RT_STACK_VERSION RT_SERVE_PORT RT_DB_WAIT RT_SERVE_GRACE RT_SCHEME="" ;
       if [ -f "${root}/.lando.yml" ] ; then
+        # The scheme of its address (rt_scheme, #1023) stays when the file is written again.
+        [ "$(rt_meta scheme "${root}")" = https ] && RT_SCHEME=https ;
         name="$(rt_name "${root}")" ; type="$(rt_meta type "${root}")" ; docroot="$(rt_meta docroot "${root}")" ;
         php="$(rt_meta php "${root}")" ; db="$(rt_meta database "${root}")" ; port="$(rt_meta port "${root}")" ;
         platform="$(rt_meta platform "${root}")" ; mail_port="$(rt_meta mail_port "${root}")" ; daemons="$(rt_meta daemons "${root}")" ;

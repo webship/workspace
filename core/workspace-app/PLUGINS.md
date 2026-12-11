@@ -478,6 +478,11 @@ A platform plugin whose containers should not take more memory than they need ca
 `memory:` in the plugin's settings file (`memory: "web=1g"`, or `web=none`): add that key to the plugin's settings
 template and labels so the plugin's tab in Settings shows it.
 
+A platform that serves TLS itself on the project's port calls `rt_scheme https` after `ddev config` (or
+`rt_meta_set scheme https "<root>"`; webship/workspace#1023): `rt_url`, the suite's `LAUNCH_URL` and the row's link say
+`https://` on Docker Compose, Podman, Kubernetes and Lando, with `http` the default
+([An address on https](../docs/runtimes.md#an-address-on-https)). On DDEV it changes nothing.
+
 ### A platform that keeps its own database
 
 The row's Backup and Restore, the safety dump before a remove and a clone go through DDEV's verbs

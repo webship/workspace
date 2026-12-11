@@ -11,7 +11,8 @@
  *   readProject(dir)        { runtime, name, root, port, type, docroot, platform, namespace }: files only, no process.
  *                           `platform` is the plugin that claims the project (rt_claim), '' when none does.
  *   urlOf(project)          the site's address: https://<name>.ddev.site, http://127.0.0.1:<port>, or the
- *                           cluster node's address and the NodePort ('' until the node's address is known).
+ *                           cluster node's address and the NodePort ('' until the node's address is known);
+ *                           https:// on a port whose platform serves TLS itself (`scheme: https`, rt_scheme, #1023).
  *   statesFor(projects)     Map(root -> 'running' | 'stopped' | 'unknown'), from one `docker compose ls`, one
  *                           `podman ps`, one `kubectl get deploy` per namespace and one `docker ps` each for
  *                           Lando's and Docksal's containers (by their labels), cached like the DDEV statuses.
@@ -85,7 +86,9 @@ function readProject(projectDir) {
     const out = { runtime: block.runtime, name, root, port: /^\d+$/.test(block.port || '') ? block.port : '',
       type: block.type || '', docroot: block.docroot || '', platform: block.platform || '', namespace: block.runtime === 'kubernetes' ? `ws-${name}` : '',
       // The mailbox's own port (rt_mail_url) and the project's database (a MariaDB version, postgres:<v>, none).
-      mailPort: /^\d+$/.test(block.mail_port || '') ? block.mail_port : '', database: block.database || '' };
+      mailPort: /^\d+$/.test(block.mail_port || '') ? block.mail_port : '', database: block.database || '',
+      // The scheme of the project's own port (rt_scheme, #1023): https when its platform serves TLS there, else http.
+      scheme: block.scheme === 'https' ? 'https' : 'http' };
     // Docksal's proxy answers for the project's host name, not a port.
     if (block.runtime === 'docksal') out.host = /^[a-z0-9.-]+$/.test(block.host || '') ? block.host : '';
     return out;
@@ -135,11 +138,13 @@ function urlOf(project) {
   if (project.runtime === 'ddev') return `https://${project.name}.ddev.site`;
   if (project.runtime === 'docksal') return project.host ? `http://${project.host}` : '';
   if (!project.port) return '';
+  // http unless the project's platform said https (rt_scheme, #1023): any other value is http.
+  const scheme = project.scheme === 'https' ? 'https' : 'http';
   if (project.runtime === 'kubernetes') {
     const ip = nodeIp();
-    return ip ? `http://${ip.includes(':') ? `[${ip}]` : ip}:${project.port}` : '';
+    return ip ? `${scheme}://${ip.includes(':') ? `[${ip}]` : ip}:${project.port}` : '';
   }
-  return `http://127.0.0.1:${project.port}`;
+  return `${scheme}://127.0.0.1:${project.port}`;
 }
 
 /**
