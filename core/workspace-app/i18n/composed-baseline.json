@@ -235,7 +235,7 @@
     "{…} scenario{…} ·",
     "{…} steps · {…}",
     "{…} workspace · run of {…} · {…} of step time",
-    "{…} · {…} scenarios · {…} steps · {…} of step time · rendered by the Webship Workspace dashboard. Screenshots of failures are embedded, so this file is complete on its own.",
+    "{…} · {…} scenarios · {…} steps · {…} of step time · rendered by the {…} dashboard. Screenshots of failures are embedded, so this file is complete on its own.",
     "{…} — automated test report"
   ],
   "row-layout.js": [

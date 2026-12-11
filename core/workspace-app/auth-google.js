@@ -181,7 +181,7 @@ function page(title, body, status = 200) {
   return { status, html };
 }
 
-const signinPage = (cfg, next) => page('Sign in', `<h1>Webship Workspace</h1><p>Sign in with your ${cfg.domains.length ? esc(cfg.domains.join(' or ')) : ''} Google account to continue.</p>
+const signinPage = (cfg, next) => page('Sign in', `<h1>${esc(require('./brand.mts').brandName())}</h1><p>Sign in with your ${cfg.domains.length ? esc(cfg.domains.join(' or ')) : ''} Google account to continue.</p>
   <p>${googleButton(`/auth/google/login?next=${encodeURIComponent(next || '')}`)}</p>`);
 
 const deniedPage = (reason) => page('Not allowed', `<h1>Not signed in</h1><p>${esc(reason)}</p><p><a href="/auth/signin">Try another account</a></p>

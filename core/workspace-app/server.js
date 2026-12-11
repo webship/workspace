@@ -39,6 +39,7 @@ const {
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const { esc } = require('./html.mts');
 const i18n = require('./i18n.mts');
+const { brand, brandName } = require('./brand.mts');
 const tabModal = require('./tab-modal.mts');
 const eventLog = require('./event-log.mts');
 const { sourceOf, commandFlags } = require('./workspaces');
@@ -1333,7 +1334,7 @@ ${avatarOn ? `<script src="${assetUrl('/assistant-avatar-ui.js')}" defer></scrip
                object-fit cover) neither crops a square mark nor boxes a wide wordmark. The height comes from the stylesheet. -->
           <img src="/${esc(style.logoOnLight)}" alt="Webship" width="${style.logoOnLightSize.width}" height="${style.logoOnLightSize.height}" class="brand-logo brand-logo-on-light">
           <img src="/${esc(style.logoOnDark)}" alt="Webship" width="${style.logoOnDarkSize.width}" height="${style.logoOnDarkSize.height}" class="brand-logo brand-logo-on-dark">
-          <span class="toolbar-product">${esc(style.workspaceName)}</span>
+          <span class="toolbar-product">${esc(i18n.t(style.workspaceName))}</span>
         </a>
         ${topbarHtml('start')}
       </div>
@@ -1414,7 +1415,7 @@ ${(() => {
 })()}
 ${body}
 <footer class="uk-section uk-section-xsmall uk-text-center uk-text-meta">
-  ${esc(CORE_REPO())} · container-based tooling · <a href="/">${esc(hereName())}</a>
+  ${brand().footer ? esc(i18n.t(brand().footer)) : `${esc(CORE_REPO())} · container-based tooling`} · <a href="/">${esc(hereName())}</a>${brand().links.docs ? ` · <a href="${esc(brand().links.docs)}">${esc(i18n.t('Documentation'))}</a>` : ''}
 </footer>
 </div>
 </body>
@@ -3003,7 +3004,7 @@ async function settingsPage(section, state, options = {}) {
   const titled = isPlugin ? `${options.pluginName} · Plugins · Settings`
     : isPlugins ? 'Add a plugin · Settings'
       : !isScreens && !isIndex && chosenName ? `${chosenName} · Settings` : pageName;
-  return pageShell(`${titled} · Webship Workspace`, `
+  return pageShell(`${titled} · ${brandName()}`, `
 <main class="uk-container uk-container-small page-body webship-workspace-page">
   <div class="uk-flex uk-flex-middle page-heading">
     <span class="page-heading-icon">${iconHtml(isScreens ? 'tabler:device-tv' : 'tabler:settings', 1.1)}</span>
@@ -3220,8 +3221,10 @@ webship-workspace plugin install dev</pre>
 }
 
 function homePage() {
-  return pageShell('Webship Workspace', `
+  const tagline = brand().tagline;
+  return pageShell(brandName(), `
 <main class="uk-container uk-container-large page-body">
+  ${tagline ? `<p class="uk-text-lead brand-tagline">${esc(i18n.t(tagline))}</p>` : ''}
   <div class="uk-card uk-card-default uk-card-body">
     ${homeCardsHtml()}
   </div>
@@ -4650,7 +4653,7 @@ function pageActionsHtml(context) {
     // Last in the group and on every page. There was no help link anywhere at all, which is
     // fine for the person who built this and useless for the seventy who did not: a guide
     // nobody can find is a guide nobody reads.
-    navLink('/help', 'question', 'Help', context === 'help',
+    navLink(brand().links.help, 'question', 'Help', context === 'help',
             'The user guide — day one, the five things you will do, and what to try when something is wrong'),
     // The release this machine runs. It SHIPS at the start of the top bar, beside the wordmark: it is
     // what the product IS, and the two belong together — the same place a version sits in every other
@@ -4781,7 +4784,7 @@ function sidebarHtml(groups) {
 function backupsPage(key, state) {
   const meta = loadWorkspaces()[key];
 
-  return pageShell(`${meta.label} Backups · Webship Workspace`, `
+  return pageShell(`${meta.label} Backups · ${brandName()}`, `
 <main class="uk-container uk-container-small page-body webship-workspace-page">
   <div class="uk-flex uk-flex-middle page-heading">
     <span class="page-heading-icon"><span uk-icon="icon: album; ratio: 1.1"></span></span>
@@ -4850,7 +4853,7 @@ function commandsState(req) {
 
 // Every Commands page has the same heading and tabs. `subtitle` is HTML.
 function commandsShell(title, subtitle, active, body, context = 'commands') {
-  return pageShell(`${title} · Webship Workspace`, `
+  return pageShell(`${title} · ${brandName()}`, `
 <main class="uk-container uk-container-small page-body webship-workspace-page">
   <div class="uk-flex uk-flex-middle page-heading">
     <span class="page-heading-icon">${iconHtml('tabler:terminal-2', 1.1)}</span>
@@ -4898,7 +4901,7 @@ async function workspacePage(key, state) {
       ${await itemRowsHtml(key, state, state.path)}
     </div>` : ''}`;
 
-  return pageShell(`${meta.label} · Webship Workspace`, `
+  return pageShell(`${meta.label} · ${brandName()}`, `
 <main class="uk-container uk-container-small page-body webship-workspace-page">
   <!-- A workspace of projects carries the width control beside its rows, with the grid choice it
        belongs to. A workspace of FILES takes it here, and its list's controls keep only the grid
@@ -5794,7 +5797,7 @@ async function handleActionUnguarded(pathname, form, res, req = null) {
       // No name but a purpose: the AI names it. A name is a small, fast question —
       // asked synchronously so the rest of the flow is exactly the named flow.
       if (!name && purpose) {
-        const namePrompt = 'Suggest ONE file name for a Webship Workspace command that does the following. '
+        const namePrompt = 'Suggest ONE file name for a ' + brand().name + ' command that does the following. '
           + 'Rules: starts with cmd-, ends with .sh, lowercase words joined by dashes, '
           + 'per-project tools start with cmd-tools-, builders end with -project.sh. '
           + `Output ONLY the file name, nothing else.\n\nWhat it does: ${purpose}`;
@@ -6343,7 +6346,7 @@ async function onRequest(req, res) {
       if (pathname === '/assistant') {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         const identity = assistantIdentityFor('assistant');
-        return res.end(pageShell(`${identity.name} · Webship Workspace`, `
+        return res.end(pageShell(`${identity.name} · ${brandName()}`, `
 <main class="uk-container page-body webship-workspace-page assistant-page" id="main-content">
   <div class="uk-flex uk-flex-middle page-heading">
     <span class="page-heading-icon">${iconHtml('tabler:sparkles', 1.1)}</span>
@@ -6538,7 +6541,7 @@ async function onRequest(req, res) {
              <span class="uk-text-meta uk-margin-small-left">in ${esc(ws)}</span></p>`
           : '';
         res.writeHead(one || !ws ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8' });
-        return res.end(pageShell(`${one ? `${one.label} · ` : ''}Changelog · Webship Workspace`, `
+        return res.end(pageShell(`${one ? `${one.label} · ` : ''}Changelog · ${brandName()}`, `
 <main class="uk-container page-body webship-workspace-page" id="main-content">
   <div class="uk-flex uk-flex-middle page-heading">
     <span class="page-heading-icon">${iconHtml('tabler:history', 1.1)}</span>

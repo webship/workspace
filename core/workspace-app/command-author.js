@@ -73,7 +73,7 @@ arg file when one matches, so the same flags mean the same things across the wor
 
 /** Writing a new command's body into the scaffold that already exists. */
 function commandAuthorPrompt({ workspace, file, purpose, scaffoldPath }) {
-  return `You are writing a command for the Webship Workspace, a container-based harness (DDEV by default) rooted at ${ROOT}.
+  return `You are writing a command for the ${require('./brand.mts').brand().name}, a container-based harness (DDEV by default) rooted at ${ROOT}.
 
 The file ${scaffoldPath} has just been scaffolded and already carries the correct bootstrap chain.
 Read it first. Rewrite it so it does what is asked below, keeping every line of the bootstrap exactly
@@ -97,7 +97,7 @@ Output ONLY the complete contents of ${file}. No commentary, no code fences, no 
 
 /** Changing a command that already exists, to an instruction. */
 function commandEditPrompt({ workspace, file, instruction, fullPath }) {
-  return `You are changing a command in the Webship Workspace, a container-based harness (DDEV by default) rooted at ${ROOT}.
+  return `You are changing a command in the ${require('./brand.mts').brand().name}, a container-based harness (DDEV by default) rooted at ${ROOT}.
 
 The command is ${fullPath}. Read it first, and read the commands beside it.
 

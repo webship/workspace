@@ -171,7 +171,7 @@ async function assistantReply(message, ctx, thread = null, { voice = false, avat
   const memoryDir = path.join(ROOT, require('./speech.mts').assistantSettings(loadSettings()).memory);
   try { fs.mkdirSync(memoryDir, { recursive: true, mode: 0o700 }); } catch (_) { /* reported by the agent if it cannot write */ }
   const system = [
-    `You are the Webship Workspace AI Assistant embedded in the web dashboard at https://workspace.ddev.site, managing the Webship Workspace tooling rooted at ${ROOT}.`,
+    `You are the ${require('./brand.mts').brand().name} AI Assistant embedded in the web dashboard at https://${hubDomain()}, managing the ${require('./brand.mts').brand().name} tooling (built on the Webship Workspace core) rooted at ${ROOT}.`,
     `You run inside the dashboard's container with Bash access: the whole workspace tree is at ${ROOT}, and the ddev + docker CLIs manage sibling DDEV projects.`,
     `Workspaces (folders under ${ROOT}): ${workspaceNames}.`,
     'The components workspace holds Drupal SDC components, React components, code components for Drupal Canvas, and HTMX and web components.',
@@ -212,7 +212,7 @@ async function assistantReply(message, ctx, thread = null, { voice = false, avat
       const names = (kind) => of(kind).map((i) => i.name).join(', ');
       return [
         ...(mine.length ? [
-          'YOUR OWN TOOLING, BUILT IN. You ARE the Webship Workspace assistant, so these are not',
+          `YOUR OWN TOOLING, BUILT IN. You ARE the ${require('./brand.mts').brand().name} assistant, so these are not`,
           'things the user has to name — they are the rules you already work by, and they are',
           'deliberately absent from the "@" and "/" suggestions for that reason. Read the one that',
           `covers the job and follow it: ${mine.map((i) => `${i.name} (${i.kind})`).join(', ')}.`,

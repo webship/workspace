@@ -120,6 +120,23 @@ workspaces: []
 # live inside each checkout, so nothing else collides.
 hub_domain: workspace.ddev.site
 
+# The product's name and brand (#1120). Every place that names the product reads it: page titles,
+# the toolbar, the AI Assistant, the sign-in page, the test report, the footer. A text value may be one
+# string, or one per language with English required: name: { en: Acme Workspace, ar: "..." }.
+# Empty values keep the defaults: "Webship Workspace", style.yml's workspace_name and logos, the
+# shipped favicon, the built-in user guide.
+brand:
+  name: Webship Workspace
+  short_name: ''
+  tagline: ''
+  footer: ''
+  logo: ''
+  logo_dark: ''
+  favicon: ''
+  links:
+    help: /help
+    docs: ''
+
 # The Workspace's default language: what the dashboard is drawn in and what the AI Assistant answers
 # in, listens for and speaks. en-US, en-GB, ar-JO, ar-SA, ar-AE, ar-EG, fr-FR, de-DE, es-ES or tr-TR.
 # The dashboard has English and Arabic so far (ar-* draws it in Arabic, right to left); a language with

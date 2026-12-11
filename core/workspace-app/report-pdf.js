@@ -330,7 +330,7 @@ function testReportPdfHtml(key, project, report, dir) {
   ${features || '<p>This report contains no scenarios.</p>'}
 
   <p class="foot">${esc(report.rel)} · ${scenarios} scenarios · ${stepCount} steps · ${esc(humanDuration(totalNs))} of step time ·
-  rendered by the Webship Workspace dashboard. Screenshots of failures are embedded, so this file is complete on its own.</p>
+  rendered by the ${esc(require('./brand.mts').brand().name)} dashboard. Screenshots of failures are embedded, so this file is complete on its own.</p>
 </body></html>`;
 }
 
