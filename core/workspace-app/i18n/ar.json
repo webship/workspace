@@ -2175,7 +2175,6 @@
   "Documentation": "التوثيق",
   "English": "الإنجليزية",
   "Arabic": "العربية",
-  "{n} change(s) to apply.": "{n} من التغييرات للتطبيق.",
   "A whole workspace from one YAML file: preview, apply, export": "مساحة عمل كاملة من ملف YAML واحد: معاينة، تطبيق، تصدير",
   "Applied last: {name}": "آخر قالب طُبّق: {name}",
   "Apply": "تطبيق",
@@ -2194,5 +2193,6 @@
   "The template does not hold to the schema: nothing can be applied.": "القالب لا يطابق المخطط: لا يمكن تطبيق شيء.",
   "Upload a file": "رفع ملف",
   "Workspace templates": "قوالب مساحة العمل",
-  "The template's brand files cannot be read: nothing can be applied.": "لا يمكن قراءة ملفات العلامة التجارية في القالب: لا يمكن تطبيق شيء."
+  "The template's brand files cannot be read: nothing can be applied.": "لا يمكن قراءة ملفات العلامة التجارية في القالب: لا يمكن تطبيق شيء.",
+  "change(s) to apply.": "من التغييرات للتطبيق."
 }

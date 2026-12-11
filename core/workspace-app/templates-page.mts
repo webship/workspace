@@ -76,7 +76,7 @@ export async function previewHtml(text: string): Promise<{ html: string; ok: boo
   const { lines, count } = tpl.planLines(doc, assets.changes);
   const cls = (l: string) => (/^\s+\+/.test(l) ? 'add' : /^\s+~/.test(l) ? 'change' : /^\S.*:$/.test(l) ? 'head' : '');
   return { ok: true, html: `<div class="template-plan">
-      <p><strong>${esc(count ? t('{n} change(s) to apply.', { n: count }) : t('Nothing to change: this workspace already is what the template says.'))}</strong></p>
+      <p>${count ? `<strong>${count}</strong> <span>${esc(t('change(s) to apply.'))}</span>` : `<strong>${esc(t('Nothing to change: this workspace already is what the template says.'))}</strong>`}</p>
       <pre class="template-diff" dir="ltr">${lines.map((l: string) => `<span class="${cls(l)}">${esc(l)}</span>`).join('\n')}</pre>
     </div>` };
 }
