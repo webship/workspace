@@ -14,6 +14,8 @@
 # else settings.yml's container.runtime, else DDEV.
 
 RT_STACKS="${WORKSPACE_ROOT:-}/core/config/runtimes"
+# The core's own helpers, beside this file (the helper of the app's commands, #1056).
+RT_LIBS="$(cd "$(dirname "${BASH_SOURCE[0]}")/../libs" 2> /dev/null && pwd)"
 
 # The files that can carry the x-webship block, in the order they are read.
 RT_META_FILES=(compose.yaml .lando.yml .docksal/docksal.yml)
@@ -1125,9 +1127,71 @@ function rt_tests_run() {
   [ "${engine}" = podman ] && userns=(--userns=keep-id) ;
   # The mailbox of the site, for the steps that read the mail it sent: a pack's cucumber.js reads MAIL_URL.
   local mail=() mail_url ; mail_url="$(rt_mail_url "${root}")" ; [ -n "${mail_url}" ] && mail=(-e "MAIL_URL=${mail_url}") ;
+  # The app's commands its platform plugin declared (rt_test_command, #1056), through a helper on this machine for the
+  # length of this run: its socket, in a folder of its own, is all the tests container gets of it.
+  local app=() app_dir="" helper="" rc ;
+  rt_app_helper_start "${rt}" "${root}" && app=(-v "${app_dir}:/run/webship-app" -e "WEBSHIP_APP_SOCKET=/run/webship-app/app.sock") ;
   "${engine}" run --rm --network host "${userns[@]}" --user "$(id -u):$(id -g)" \
     -v "${root}:${root}" -v "${RT_TESTS_VOLUME}:/cache" -w "${dir}" \
-    -e "LAUNCH_URL=$(rt_url "${root}")" "${mail[@]}" "${RT_TESTS_IMAGE}" bash -c "$*" ;
+    -e "LAUNCH_URL=$(rt_url "${root}")" "${mail[@]}" "${app[@]}" "${RT_TESTS_IMAGE}" bash -c "$*" ;
+  rc=$? ;
+  rt_app_helper_stop ;
+  return "${rc}" ;
+}
+
+# A command the project's suite may run in the app's own container (webship/workspace#1056): rt_test_command <name>
+# [dir], its script on the input, after `ddev config`. A platform plugin's testing hook declares what its step pack
+# needs (Rails: its console, the Ruby on its input). The suite runs it the same way on every runtime,
+# `node .webship/runtime/app-command.js <name>`, its input on stdin, never a command line: on DDEV in the web container
+# where the suite runs, elsewhere through the run's helper (rt_app_helper_start), which runs only the commands declared
+# here, in this project's web container, as the web server's user.
+function rt_test_command() {
+  local name="$1" found root ;
+  [[ "${name}" =~ ^[a-z0-9][a-z0-9_-]{0,63}$ ]] || { echo "rt_test_command: a name, please (lower case, digits, - and _)." >&2 ; return 1 ; } ;
+  found="$(rt_find_project "${2:-$PWD}")" || { echo "rt_test_command: no project in ${2:-$PWD} (run it after 'ddev config')." >&2 ; return 1 ; } ;
+  root="${found#* }" ;
+  mkdir -p "${root}/.webship/test-commands" "${root}/.webship/runtime" || return 1 ;
+  cat > "${root}/.webship/test-commands/${name}.sh" || return 1 ;
+  cp "${RT_STACKS}/tests/app-command.js" "${root}/.webship/runtime/app-command.js" ;
+}
+
+# The command line that runs a command in the project's web container as the web server's user, for the helper (#1056):
+# its words, one per line. Nothing for a runtime that has none yet (Lando, Docksal).
+function rt_app_exec_prefix() {
+  local rt="$1" root="$2" ;
+  case "${rt}" in
+    docker|podman) printf '%s\n' "$(rt_engine "${rt}")" compose exec -T -u www-data web ;;
+    kubernetes) printf '%s\n' kubectl --context "$(rt_kctx)" -n "$(rt_k8s_ns "${root}")" exec -i deploy/web -c web -- runuser -u www-data -- ;;
+  esac
+}
+
+# Starts the helper of a run when the project declared app commands (#1056): node core/scripts/libs/app-command-helper.js,
+# on a socket in a new folder only this user reads (app_dir), for this project's web container only. Sets app_dir and
+# helper (its PID); returns 1 when there is nothing to start.
+function rt_app_helper_start() {
+  local rt="$1" root="$2" i ; local -a prefix=() ;
+  compgen -G "${root}/.webship/test-commands/*.sh" > /dev/null || return 1 ;
+  mapfile -t prefix < <(rt_app_exec_prefix "${rt}" "${root}") ;
+  if [ "${#prefix[@]}" -eq 0 ] ; then
+    echo "The app's commands (rt_test_command) are not offered on ${rt} yet: a step that needs one fails (webship/workspace#1056)." >&2 ;
+    return 1 ;
+  fi
+  app_dir="$(mktemp -d)" && chmod 700 "${app_dir}" || return 1 ;
+  node "${RT_LIBS}/app-command-helper.js" "${app_dir}/app.sock" "${root}" -- "${prefix[@]}" > "${app_dir}/helper.log" 2>&1 < /dev/null &
+  helper=$! ;
+  for i in $(seq 1 50) ; do [ -S "${app_dir}/app.sock" ] && break ; sleep 0.1 ; done
+  if [ ! -S "${app_dir}/app.sock" ] ; then
+    echo "The helper of the app's commands did not start: $(cat "${app_dir}/helper.log" 2> /dev/null)" >&2 ;
+    rt_app_helper_stop ; return 1 ;
+  fi
+  return 0 ;
+}
+
+function rt_app_helper_stop() {
+  [ -n "${helper:-}" ] && { kill "${helper}" 2> /dev/null ; wait "${helper}" 2> /dev/null ; } ;
+  [ -n "${app_dir:-}" ] && rm -rf "${app_dir}" ;
+  helper="" ; app_dir="" ;
+  return 0 ;
 }
 
 # The command line of `ddev exec`, as DDEV reads it: one argument is a line for bash ("cd x && y"); several are a

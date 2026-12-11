@@ -457,6 +457,25 @@ core's own tools look for, so the row menus of a project of that platform work l
 | `add_<name>_users`, `cancel_<name>_users` | the same tools | Create and remove those accounts with the platform's own CLI; without them the Drupal way (drush) is used. |
 | `testing_configure_<name>` | `cmd-tools-testing.sh <project>` | Runs in the project once the testing stack is scaffolded: adds the platform's step pack to `package.json` and `cucumber.js`. Returns 0 and changes nothing for a project that is not its own. |
 
+**A command of the app, for the suite** (webship/workspace#1056). Off DDEV the suite runs in the core's tests
+container, which has no docker, podman or kubectl. A step that must run something in the app's own container (Rails'
+console, to make a scenario's users, the Ruby on its input so no password is on a command line) uses a command the
+testing hook declares, after `ddev config`, its script on the input:
+
+```bash
+rt_test_command console <<'EOF'
+exec bash /var/www/html/.webship-rails/rails-console.sh
+EOF
+```
+
+The pack runs it with the same words on every runtime, `["node", ".webship/runtime/app-command.js", "console"]` (a
+console setting in `cucumber.js`), its input on stdin, its output and exit code back. On DDEV it runs in the web
+container, where the suite is. On Docker Compose, Podman and Kubernetes the run starts a helper on the host
+(`core/scripts/libs/app-command-helper.js`) for its length, on a socket in a folder of its own that is all the tests
+container gets: no engine socket, no cluster credentials. It runs only the commands declared when the run started,
+in the project's web container as `www-data`, with no arguments, at most 4 at once, 1 MiB of input and 300 s each.
+Lando and Docksal have no helper yet.
+
 A step pack that belongs to no platform plugin (Diffy, a second platform) is added with
 `cmd-tools-testing.sh <project> --add-steps <pack>` (`core/scripts/libs/step_packs.js`, [Testing](../docs/testing.md)).
 It leaves what a hook added alone: `--remove-steps` only takes out what `--add-steps` put in.
