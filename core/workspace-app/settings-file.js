@@ -170,7 +170,7 @@ function writeSettingsValues(file, updates) {
   const full = path.join(CONFIG_DIR, file);
   const lines = fs.readFileSync(full, 'utf8').split('\n');
   let changed = 0;
-  for (const { line, key, value, bool, quote = '' } of updates) {
+  for (const { line, key, value, bool, quote = '', raw = false } of updates) {
     const cur = lines[line];
     if (!cur) continue;
     const m = cur.match(/^(\s*)([A-Za-z0-9_.-]+):(\s*)(.*)$/);
@@ -188,7 +188,8 @@ function writeSettingsValues(file, updates) {
       && (control || /[:#]|^\s|\s$|^[@`!&*%|>{}\[\]?]|^-\s|^-$/.test(value) || (value !== '' && /^(y|n|yes|no|true|false|on|off|null|~)$/i.test(value)));
     // A value the line wrote in quotes stays in them, so an emptied `account: ""` is still a string, not null.
     const keepQuote = !bool && !quoted && !control && quote;
-    const out = keepQuote === "'" ? `'${value.replace(/'/g, "''")}'`
+    // `raw`: a value the dashboard wrote as YAML itself (a per-language map, #1121), every string in it JSON-quoted.
+    const out = raw ? value : keepQuote === "'" ? `'${value.replace(/'/g, "''")}'`
       : (keepQuote || needsQuote) ? JSON.stringify(value) : value;
     lines[line] = `${indentStr}${k}:${gap || ' '}${out}${comment ? comment[0] : ''}`;
     changed += 1;

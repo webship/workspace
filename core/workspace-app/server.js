@@ -1592,6 +1592,8 @@ const fieldMetaFor = (file) => {
     info: (dotted) => metaFor(String(dotted), file, owner).info,
     number: (dotted) => metaFor(String(dotted), file, owner).number,
     options: (dotted) => enumOptions(metaFor(String(dotted), file, owner).options),
+    // A text an owner may write in each language (settings.labels.yml `languages: true`, #1121).
+    languages: (dotted) => metaFor(String(dotted), file, owner).languages === true,
   };
 };
 /** A label file's `options`, as [value, label] pairs. */
@@ -2417,6 +2419,22 @@ async function settingsFormHtml(file, message, { heading = 'h3' } = {}) {
         <div class="settings-voices" data-voice-list></div>
         <input type="hidden" name="k_${r.line}" value="${esc(r.key)}">
       </div>`;
+    }
+    // A text in each language (#1121): one input per language the dashboard speaks, English first and
+    // required. Written back as one string when only English is filled, else as { en: …, ar: … }.
+    const perLang = require('./settings-languages.mts').perLanguageRow(r, meta.languages(r.dotted));
+    if (perLang) {
+      return `
+      <fieldset class="settings-row settings-languages${isTodo(r) ? ' is-todo' : ''}">
+        ${keyHtml(r, id, meta.label(r.dotted) || r.leaf || r.dotted)}
+        <div class="settings-language-inputs">${perLang.map(({ code, english, native, dir, value }) => `
+        <div class="settings-language">
+          <label class="uk-text-meta" for="${id}_${code}">${esc(i18n.t(english))}${i18n.t(english) === native ? '' : ` <span lang="${code}" translate="no">${esc(native)}</span>`}${code === i18n.DEFAULT_LANGUAGE ? '' : ` <span class="uk-text-muted">${esc(i18n.t('optional'))}</span>`}</label>
+          <input class="uk-input" id="${id}_${code}" lang="${code}" dir="${dir}"${describedBy(r, id)} name="${code === i18n.DEFAULT_LANGUAGE ? `v_${r.line}` : `lang_${r.line}_${code}`}" value="${esc(value)}">
+        </div>`).join('')}</div>
+        <input type="hidden" name="k_${r.line}" value="${esc(r.key)}">
+        <input type="hidden" name="langs_${r.line}" value="1">
+      </fieldset>`;
     }
     // A list or a map written on one line (`projects: []`, `targets: {}`) is not a text: typed into, it was saved as a
     // string the plugin then ignored (#441). Shown as it is, edited in the Raw YAML tab; the form posts nothing for it.
@@ -5648,7 +5666,16 @@ async function handleActionUnguarded(pathname, form, res, req = null) {
       const raw = form[`v_${r.line}`];
       // Duplicated name = a checkbox and its hidden fallback. The checkbox is emitted second,
       // so the last value is the answer; String(['false','true']) would write "false,true".
-      const value = String((Array.isArray(raw) ? raw[raw.length - 1] : raw) ?? '');
+      let value = String((Array.isArray(raw) ? raw[raw.length - 1] : raw) ?? '');
+      // A text in each language (#1121): its inputs make one string, or a { en: …, ar: … } map.
+      if (form[`langs_${r.line}`] === '1') {
+        const written = require('./settings-languages.mts').perLanguageValue(form, r.line, value);
+        if (written.raw) {
+          if (written.value !== String(r.value).trim()) updates.push({ line: r.line, key: r.key, value: written.value, raw: true });
+          continue;
+        }
+        value = written.value;
+      }
       if (form[`secret_${r.line}`] === '1' && value === '') { keptSecrets += 1; continue; }
       // The field showed the value as YAML reads it (#330): unchanged means equal to that, or to the line itself.
       if (value === r.display || value === r.value) continue;
