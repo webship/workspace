@@ -94,7 +94,7 @@ test('what a person writes is cleaned the way the defaults are made', () => {
 test('the page hands the list to the panel, and a workspace file can carry its own', () => {
   const server = app('server.js');
   assert.ok(server.includes("require('./assistant-suggestions.mts')"));
-  assert.ok(server.includes('suggestions });') || server.includes('suggestions };'), 'it is part of the settings the panel is given');
+  assert.ok(server.includes('suggestions: suggestions.map((s) => i18n.t(s)) };'), 'it is part of the settings the panel is given, in the page\'s language (#1118)');
   assert.ok(server.includes('own: meta ? meta.assistantSuggestions : undefined'));
   assert.ok(app('workspaces.js').includes('assistantSuggestions: (wsSettings.assistant || {}).suggestions'));
 });

@@ -276,7 +276,7 @@ module.exports.register = (api) => {
 | `api.addPageActions(fn)` | `fn({ view, key, meta })` returns a rail group `{ label, items: [html] }` or null. Runs on every page render. |
 | `api.addProjectActions(fn)` | `fn({ key, project, dir, meta })` returns HTML appended to that project row's actions (or null). Runs per row on `projects`-kind pages. |
 | `api.addRowMenu(slot, { label, row }, fn)` | A named menu on every project row, in a slot the Buttons settings arrange like a built-in one. `fn({ key, project, dir, meta, allowed, vals })` returns the menu's HTML, or null for a row it has nothing for — or `{ html, body }`, a menu whose body loads when it opens (below). |
-| `api.capabilities` | What this dashboard can do that an older one could not, as a `Set` of names; a package that serves several dashboards checks it before using a newer form of an answer. So far: `row-menu-body`, `runner`, `screens-panel`. |
+| `api.capabilities` | What this dashboard can do that an older one could not, as a `Set` of names; a package that serves several dashboards checks it before using a newer form of an answer. So far: `row-menu-body`, `runner`, `screens-panel`, `translations`, and the others listed in `plugin-loader.js`. |
 | `api.addPage(re, handler)` | A whole page: GET requests whose path matches `re`. `handler({ req, res, match, send })` writes the response itself. |
 | `api.addProjectChip(fn)` | A chip in the project card's meta line. `fn({ key, project, dir, meta })` returns HTML or null. |
 | `api.addFolderSetup({ html, steps, prompt, problem })` | A section of the New-folder form (`html(ws, { allowed })`), the shell steps it adds (`steps(ws, name, form, ctx)` → array), the lines it adds to the Claude Code prompt (`prompt(…)` → array) and its validation (`problem(ws, form, ctx)` → '' or why). |
@@ -294,6 +294,7 @@ module.exports.register = (api) => {
 | `api.addAssistantContext(fn)` | A paragraph of the assistant's system context: what this plugin lets it reach, and the rules. |
 | `api.addAssistantTurn(fn)` | A paragraph for one turn only: `fn({ body, message })` is given what the page posted and answers a paragraph or `''`; it may be async. For something the person hands over with a turn (a picture, a selection), named in the body by the plugin's own script through `wsAssistantHooks.beforeSend`. Needs `capabilities.has('assistant-turn')`. |
 | `api.addRunner(fn)` | The runner of the commands the dashboard starts (a build, a row menu's verb, a tool). `fn({ session, workspace, project, projectDir, ownerDir, verb, cmdLine, label })` starts the command its own way and returns `{ ok, session, already, why, html }` (`html` is the answer shown), or null to leave it to the dashboard. Needs `capabilities.has('runner')`. |
+| `api.addTranslations(lang, strings)` | The plugin's strings in one language: `{ "English text": "translation" }` (below). Needs `capabilities.has('translations')`. |
 | `api.addScreensPanel(fn)` | A panel at the top of the Screens page: `fn()` returns its HTML, or '' for none. Needs `capabilities.has('screens-panel')`. |
 
 ### A row menu whose body loads when it opens
@@ -349,13 +350,37 @@ that one project when the menu opens (a page of fifty rows is a third of what it
 `screensCached()` (the last `screen -ls`, for a renderer that cannot wait). The types of all of it are
 `@webship.co/workspace-plugin-api`; a plugin written in TypeScript is checked against them.
 
+### A plugin's strings in other languages
+
+The dashboard is drawn in the Workspace's language (`settings.yml` `language:`) or in the one a person
+chose from the toolbar's language menu; English is the source and the fallback. A plugin draws its
+pages, menus and fragments in English as before, and ships its translations:
+
+- in its manifest, `"translations": { "ar": "i18n/ar.json" }` — a file per language, inside the package;
+- or from code, `api.addTranslations('ar', { 'Work item': 'عنصر عمل' })`.
+
+A catalog maps the English text exactly as the plugin draws it to its translation. The page is
+translated as it is sent: a text, or a `title`, `aria-label`, `placeholder` or `alt`, whose whole text
+is an entry is swapped; code, `<pre>`, scripts and anything under `translate="no"` never are. A text with
+a value in it is written with `api.lib.t('{count} work items', { count })` and its `{names}` kept in each
+translation. The core's own entry wins over a plugin's for the same text.
+
+A name a person may change (a label, a description, a space's display name) can be written per language
+in the plugin's settings file — `label: { en: Sales, ar: المبيعات }` — and `api.settings.read()` hands
+the plugin its English text, the page showing the other language. Data (a work item's summary, a
+project's name) is never translated.
+
+The English catalog of a plugin is written from its sources by the core's extractor:
+`node core/workspace-app/i18n-extract.mts --dir <plugin folder>` writes `<plugin>/i18n/en.json`, the list
+a translator works from; `--report` says what each language still lacks.
+
 ## TypeScript
 
 A plugin package is TypeScript: `src/` compiled to `dist/` by `tsc` on install (`prepare`), so the dashboard
 requires `dist/src/index.js` and a clone of the repository builds itself. Its tests are TypeScript too
 and run compiled (`npm test`); `@webship.co/workspace-upsun` is the shape to copy.
 | `api.settings` | This plugin's own settings file: `file`, `read()`, `set(dotted, value)` and `setList(dotted, items)`, which change one key or list in place, comments kept, creating the file when it is missing. |
-| `api.lib` | Shared helpers: `esc`, `humanSize`, `humanTime`, `ROOT`, `loadWorkspaces`, `workspaceDir`, `isValidWorkspace`, `startJob`, `jobFragment`, `listProjects`, `NAME_RE`, `wsUrl` — `screenAction` (start a command as a Screen session, the way every long action does), `auth` (`sessionOf(req)`, `googleButton`, `BUTTON_CSS` from the dashboard's Google sign-in), plus the type layer: `TYPES`, `workspaceType(key)`, `typeAllows(key, action)`. |
+| `api.lib` | Shared helpers: `esc`, `humanSize`, `humanTime`, `ROOT`, `loadWorkspaces`, `workspaceDir`, `isValidWorkspace`, `startJob`, `jobFragment`, `listProjects`, `NAME_RE`, `wsUrl` — `screenAction` (start a command as a Screen session, the way every long action does), `auth` (`sessionOf(req)`, `googleButton`, `BUTTON_CSS` from the dashboard's Google sign-in), plus the type layer: `TYPES`, `workspaceType(key)`, `typeAllows(key, action)`, and the languages: `t(text, vars)`, `currentLanguage()`, `dirOf(code)`. |
 
 Namespacing is the safety model: a plugin's routes all live under its own name, so it can never
 shadow a built-in, and disabling it removes its whole surface at once.

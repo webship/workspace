@@ -248,7 +248,7 @@ test('every place that names the assistant reads the same setting', () => {
     'the navigation control');
   assert.match(server, /<h3 class="uk-margin-remove">\$\{esc\(identity\.name\)\}<\/h3>/,
     "the panel's heading");
-  assert.match(server, /title="Ask the \$\{esc\(assistantIdentityFor\(context\)\.name\)\}"/,
+  assert.match(server, /title="\$\{esc\(i18n\.t\('Ask the \{name\}', \{ name: i18n\.t\(assistantIdentityFor\(context\)\.name\) \}\)\)\}"/,
     'the launcher, which is the way back in when the panel is closed');
   assert.match(server, /<h1 class="uk-margin-remove">\$\{esc\(identity\.name\)\}<\/h1>/,
     'the full page at /assistant');

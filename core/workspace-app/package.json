@@ -10,7 +10,10 @@
     "test:unit": "node --test tests/unit/*.test.js tests/unit/*.test.mts $(ls plugins/*/tests/*.test.js 2>/dev/null)",
     "test:browser": "cucumber-js --config cucumber.js",
     "typecheck": "tsc -p . && tsc -p src/browser && tsc -p src/browser/ui",
-    "build:browser": "node scripts/build-browser.mts"
+    "build:browser": "node scripts/build-browser.mts",
+    "i18n:extract": "node i18n-extract.mts",
+    "i18n:check": "node i18n-extract.mts --check",
+    "i18n:report": "node i18n-extract.mts --report"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.10.0",

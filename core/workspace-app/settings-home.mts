@@ -10,6 +10,7 @@
 
 import { esc } from './html.mts';
 import { iconHtml } from './icons.mts';
+import { t } from './i18n.mts';
 import * as model from './settings-model.mts';
 import type { Family, GroupedPlugin, PluginLike, PluginState, Action } from './settings-model.mts';
 
@@ -120,9 +121,9 @@ export function pluginsSectionHtml(groups: readonly Group[], { only = '' }: { on
   // The one number that says whether anything is waiting is a way to those plugins, not a grey sentence.
   // In the settings modal's overview the plugins that wait are all there is under it, and there is no chip
   // to press: a button there did nothing, so it is the number in words.
-  const waiting = `${n.attention} need${n.attention === 1 ? 's' : ''} attention`;
+  const waiting = esc(n.attention === 1 ? t('{count} needs attention', { count: n.attention }) : t('{count} need attention', { count: n.attention }));
   const summary = n.all
-    ? `<span>${n.all} added</span> · <span>${n.ready} ready</span>${n.attention ? ` · ${only ? `<span>${waiting}</span>` : `<button type="button" class="settings-summary-link" data-press-chip="attention">${waiting}</button>`}` : ''}${n.inactive ? ` · <span>${n.inactive} not active</span>` : ''}`
+    ? `<span>${esc(t('{count} added', { count: n.all }))}</span> · <span>${esc(t('{count} ready', { count: n.ready }))}</span>${n.attention ? ` · ${only ? `<span>${waiting}</span>` : `<button type="button" class="settings-summary-link" data-press-chip="attention">${waiting}</button>`}` : ''}${n.inactive ? ` · <span>${esc(t('{count} not active', { count: n.inactive }))}</span>` : ''}`
     : '';
   const empty = `
       <div class="settings-empty">
@@ -187,7 +188,7 @@ export function homeHtml({ files = [], plugins = [], groups = [], folders = {}, 
     { href: '/settings/buttons', icon: 'tabler:layout-grid', title: 'Buttons', hint: 'What every project row offers' },
     { href: '/settings/command-order', icon: 'tabler:sort-ascending-letters', title: 'Command order', hint: 'Builders first, then tools' },
     { href: '/settings/styles', icon: 'tabler:palette', title: 'Styles',
-      hint: `${styles.count} style${styles.count === 1 ? '' : 's'}${styles.wearing ? ` · wearing ${styles.wearing}` : ''}`, find: `themes theme style.yml ${sorted.styles.join(' ')}` },
+      hint: `${styles.count === 1 ? t('{count} style', { count: styles.count }) : t('{count} styles', { count: styles.count })}${styles.wearing ? ` · ${t('wearing {name}', { name: styles.wearing })}` : ''}`, find: `themes theme style.yml ${sorted.styles.join(' ')}` },
   ];
   const loose = [
     ...sorted.folders.map((f) => {

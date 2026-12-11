@@ -77,6 +77,11 @@ const lib = {
   // stylesheet version a standalone page links, and the script finder (cmd-tools-<x>.sh in a folder).
   lists: require('./lists'),
   cssVersionNow: () => require('./themes').cssVersion(require('./workspaces').styleSettings().theme),
+  // The dashboard's languages (i18n.mts): `t(text, vars)` is the text in the language the page is drawn
+  // in, `currentLanguage()` that language's code ('en', 'ar') and `dirOf(code)` 'ltr' or 'rtl'.
+  t: (text, vars) => require('./i18n.mts').t(text, vars),
+  currentLanguage: () => require('./i18n.mts').currentLanguage(),
+  dirOf: (code) => require('./i18n.mts').dirOf(code),
   findScript: (dir, patterns) => require('./workspaces').findScript(dir, patterns),
   workspaceType: (key) => (loadWorkspaces()[key] || {}).type || null,
   typeAllows: (key, action) => {
@@ -158,8 +163,9 @@ function appliesTo(config, workspaceKey) {
 //   assistant-turn  api.addAssistantTurn: a plugin adds a paragraph to one turn's system context.
 //   avatar-windows  `window.wsAvatarWindows` and the `ws-avatar-window` event: the board, the reading window, a window of the plugin's own.
 //   settings-family  the manifest's `family` and `summary`: where Settings lists the plugin, and the line under its name.
+//   translations   api.addTranslations and lib.t: a plugin ships its strings in other languages.
 //   screens-only   a command runs in a screen session and nowhere else: there is no run in the page, and a job (lib.startJob) is drawn where it was asked for.
-const CAPABILITIES = Object.freeze(new Set(['row-menu-body', 'runner', 'screens-panel', 'scripts', 'uploads', 'assistant-answer', 'assistant-ear', 'assistant-turn', 'avatar-windows', 'settings-family', 'screens-only']));
+const CAPABILITIES = Object.freeze(new Set(['row-menu-body', 'runner', 'screens-panel', 'translations', 'scripts', 'uploads', 'assistant-answer', 'assistant-ear', 'assistant-turn', 'avatar-windows', 'settings-family', 'screens-only']));
 
 const SCRIPT_NAME_RE = /^[a-z0-9][a-z0-9._-]{0,80}\.js$/;
 const UPLOAD_MAX = 32 * 1024 * 1024;
@@ -243,6 +249,12 @@ function makeApi(name, config) {
     // An action name workspace types may allow ('upsun' on sites): what `typeAllows` answers.
     addTypeAction(action, types) {
       addTypeAction(action, types);
+    },
+    // The plugin's strings in one language: `{ "English text": "translation" }`, English being the
+    // text the plugin draws. A page in that language swaps a text or a title that is exactly one of
+    // them (i18n.mts); `lib.t` looks one up where a value goes into it. The core's own entry wins.
+    addTranslations(lang, strings) {
+      require('./i18n.mts').addTranslations(name, lang, strings);
     },
     addLabels(map) {
       labels = { ...labels, ...map };
@@ -328,6 +340,16 @@ function applyManifest(name, plugin) {
   for (const [action, types] of Object.entries(m.typeActions || {})) addTypeAction(action, types);
   for (const f of m.css || []) cssFiles.push(path.join(plugin.dir, f));
   for (const f of m.js || []) { try { addScriptFile(name, path.join(plugin.dir, f)); } catch (err) { console.error(String(err.message || err)); } }
+  // `translations: { "ar": "i18n/ar.json" }`: a catalog file per language, what api.addTranslations does.
+  if (m.translations && typeof m.translations === 'object') {
+    for (const [lang, file] of Object.entries(m.translations)) {
+      try {
+        const full = path.resolve(plugin.dir, String(file));
+        if (!full.startsWith(path.resolve(plugin.dir) + path.sep)) throw new Error(`'${file}' is outside the plugin`);
+        require('./i18n.mts').addTranslations(name, lang, JSON.parse(fs.readFileSync(full, 'utf8')));
+      } catch (err) { console.error(`plugin '${name}': translations for '${lang}' skipped: ${err.message || err}`); }
+    }
+  }
   if (m.labels) {
     try {
       const data = yaml.load(fs.readFileSync(path.join(plugin.dir, m.labels), 'utf8')) || {};

@@ -5,6 +5,8 @@ export const MAX_SUGGESTIONS = 5;
 export const MAX_LENGTH = 120;
 
 /** What a suggestion is made from: what a workspace says about itself (workspaces.js). */
+
+import { t } from './i18n.mts';
 export interface SuggestionMeta {
   noun?: string;
   nounPlural?: string;
@@ -14,6 +16,8 @@ export interface SuggestionMeta {
 }
 
 const an = (noun: string): 'a' | 'an' => (/^[aeiou]/i.test(noun) ? 'an' : 'a');
+// In the page's language (i18n.mts): the English template is the catalog's key, its values filled after.
+const tr = (template: string, noun: string, plural: string): string => t(template, { a: an(noun), noun: t(noun), plural: t(plural) });
 
 // null = not given (use the defaults), [] = none.
 export function cleanSuggestions(list: unknown): string[] | null {
@@ -62,32 +66,32 @@ export function defaultSuggestions(context: string | null | undefined, meta?: Su
 
   if (/^backups:/.test(ctx)) {
     return [
-      `What backups are there for these ${plural}?`,
-      `How do I restore ${an(noun)} ${noun} from a backup?`,
-      `Which ${plural} have no backup yet?`,
-      `How do I back up ${an(noun)} ${noun} before I change it?`,
+      tr('What backups are there for these {plural}?', noun, plural),
+      tr('How do I restore {a} {noun} from a backup?', noun, plural),
+      tr('Which {plural} have no backup yet?', noun, plural),
+      tr('How do I back up {a} {noun} before I change it?', noun, plural),
     ];
   }
 
   if (meta.kind === 'files') {
     return [
-      `What ${plural} are here?`,
-      `Which ${plural} changed most recently?`,
-      `How do I add ${an(noun)} ${noun}?`,
-      `How do I edit ${an(noun)} ${noun}?`,
+      tr('What {plural} are here?', noun, plural),
+      tr('Which {plural} changed most recently?', noun, plural),
+      tr('How do I add {a} {noun}?', noun, plural),
+      tr('How do I edit {a} {noun}?', noun, plural),
     ];
   }
 
   // Only DDEV workspaces have anything "running"; a folder of git clones does not.
   const out = can('ddev')
-    ? [`What ${plural} are here, and which are running?`]
-    : [`What ${plural} are here?`];
-  out.push(`Which ${plural} have a screen or an agent running?`);
-  if (can('build')) out.push(`How do I build a new ${noun} here?`);
-  if (can('backup') && can('ddev')) out.push(`How do I back up and restore ${an(noun)} ${noun}?`);
-  if (!can('ddev')) out.push(`Which ${plural} have changes that are not committed yet?`);
-  if (can('tests')) out.push(`How do I run the tests on ${an(noun)} ${noun}?`);
-  else if (can('clone')) out.push(`How do I clone ${an(noun)} ${noun}?`);
+    ? [tr('What {plural} are here, and which are running?', noun, plural)]
+    : [tr('What {plural} are here?', noun, plural)];
+  out.push(tr('Which {plural} have a screen or an agent running?', noun, plural));
+  if (can('build')) out.push(tr('How do I build a new {noun} here?', noun, plural));
+  if (can('backup') && can('ddev')) out.push(tr('How do I back up and restore {a} {noun}?', noun, plural));
+  if (!can('ddev')) out.push(tr('Which {plural} have changes that are not committed yet?', noun, plural));
+  if (can('tests')) out.push(tr('How do I run the tests on {a} {noun}?', noun, plural));
+  else if (can('clone')) out.push(tr('How do I clone {a} {noun}?', noun, plural));
   return out;
 }
 

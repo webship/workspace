@@ -38,6 +38,7 @@ const {
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const { esc } = require('./html.mts');
+const i18n = require('./i18n.mts');
 const tabModal = require('./tab-modal.mts');
 const eventLog = require('./event-log.mts');
 const { sourceOf, commandFlags } = require('./workspaces');
@@ -1148,6 +1149,30 @@ function helpAnchorFor(context) {
   return 'day-one';
 }
 
+/**
+ * The toolbar's language menu (i18n.mts): follow the Workspace's language (settings.yml `language:`), or
+ * choose one for this browser — a cookie on the hub, like the theme, so every workspace subdomain shares
+ * it. The names of the languages are each in its own language and never translated.
+ */
+function languageMenuHtml() {
+  const lang = i18n.currentLanguage();
+  const own = i18n.currentOwnChoice();
+  const workspaceLang = i18n.uiLanguageOf(loadSettings().language);
+  const item = (code, label, active, attrs = '') => `<li${active ? ' class="uk-active"' : ''}><a href="#" data-ws-lang="${code}"${active ? ' aria-current="true"' : ''}${attrs}>${label}</a></li>`;
+  return `<div class="uk-navbar-item lang-switch">
+          <button type="button" class="lang-toggle" title="${esc(i18n.t('Language'))}" aria-label="${esc(i18n.t('Language'))}: ${esc(i18n.nativeName(lang))}">
+            ${iconHtml('tabler:language', 0.9)}<span class="lang-code" translate="no">${esc(lang.toUpperCase())}</span>
+          </button>
+          <div uk-dropdown="mode: click; pos: bottom-right" class="lang-dropdown">
+            <ul class="uk-nav uk-dropdown-nav">
+              <li class="uk-nav-header">${esc(i18n.t('Language'))}</li>
+              ${item('', `${esc(i18n.t('Follow the Workspace'))} <span class="uk-text-meta" translate="no">· ${esc(i18n.nativeName(workspaceLang))}</span>`, !own)}
+              ${i18n.UI_LANGUAGES.map((l) => item(l.code, `<span translate="no" lang="${l.code}" dir="${l.dir}">${esc(l.native)}</span>`, own === l.code)).join('')}
+            </ul>
+          </div>
+        </div>`;
+}
+
 function pageShell(title, body, context = 'home') {
   const style = styleSettings();
   // The assistant's avatar (settings.yml assistant.avatar): the icon beside its mark and the stage in its panel.
@@ -1159,8 +1184,10 @@ function pageShell(title, body, context = 'home') {
   const topbarHtml = (region) => (topbar[region].length
     ? `<div class="toolbar-nav toolbar-nav-${region}">${topbar[region].map((it) => navItemHtml(it)).join('')}</div>`
     : '');
+  // The language the page is drawn in (i18n.mts): the person's own choice, else the Workspace's.
+  const uiLang = i18n.currentLanguage();
   return `<!doctype html>
-<html lang="en"${helpAnchorFor(context) ? ` data-help="${helpAnchorFor(context)}"` : ''}>
+<html lang="${uiLang}" dir="${i18n.dirOf(uiLang)}"${helpAnchorFor(context) ? ` data-help="${helpAnchorFor(context)}"` : ''}>
 <head>
 <meta charset="utf-8">
 <title>${esc(title)}</title>
@@ -1186,6 +1213,10 @@ window.wsPrefSet=function(name,value){
   try{document.cookie=name+'='+encodeURIComponent(value)+'; Path=/${cookieDomain()}; Max-Age=31536000; SameSite=Lax';}catch(e){}
   try{localStorage.setItem(name,value);}catch(e){}
 };
+// The toolbar's language menu: this browser's own language, or '' to follow the Workspace's. The page is
+// drawn in it on the server, so the choice takes a reload.
+document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('[data-ws-lang]');
+if(!a)return;e.preventDefault();wsPrefSet('ws-lang',a.getAttribute('data-ws-lang')||'');location.reload();});
 // The configured default, before first paint. A stored choice always wins: style.mode
 // in settings.yml is the default for someone who has not used the toggle, not an
 // override of someone who has. 'system' follows the OS.
@@ -1234,13 +1265,29 @@ d.dataset.pageWidth=w;}catch(e){d.dataset.pageWidth='comfortable';}
 // How dense a project row is: compact folds the small caption under each button away, before first paint.
 try{d.dataset.density=wsPref('ws-density',null)==='compact'?'compact':'comfortable';}catch(e){d.dataset.density='comfortable';}
 try{var tl=wsPref('ws-tool-labels',null);if(tl==='words'||tl==='icons')d.dataset.toolLabels=tl;}catch(e){}})();</script>
-<link rel="stylesheet" href="${assetUrl('/vendor/uikit.min.css')}">
-<link rel="stylesheet" href="/style.css?v=${cssVersion(style.theme)}">
+<link rel="stylesheet" href="${assetUrl(i18n.dirOf(uiLang) === 'rtl' ? '/vendor/uikit-rtl.min.css' : '/vendor/uikit.min.css')}">
+<link rel="stylesheet" href="/style.css?v=${cssVersion(style.theme)}${i18n.dirOf(uiLang) === 'rtl' ? '&amp;dir=rtl' : ''}">
 <script src="${assetUrl('/vendor/uikit.min.js')}"></script>
 <script src="${assetUrl('/vendor/uikit-icons.min.js')}"></script>
 <script src="${assetUrl('/htmx.min.js')}"></script>
 ${avatarOn ? `<script type="importmap">{"imports":{"three":"/vendor/three/three.module.min.js","three/addons/":"/vendor/three/addons/","@pixiv/three-vrm":"/vendor/three-vrm/three-vrm.module.min.js"}}</script>` : ''}
 <script type="module" src="/vendor/deep-chat.bundle.js"></script>
+<script>window.WS_I18N=${JSON.stringify({ lang: uiLang, dir: i18n.dirOf(uiLang), own: i18n.currentOwnChoice(), strings: {} })};</script>
+${uiLang === i18n.DEFAULT_LANGUAGE ? '' : `<script src="/i18n/${uiLang}.js?v=${i18n.catalogVersion(uiLang)}"></script>`}
+<script>window.wsT=function(s,v){var o=(window.WS_I18N.strings||{})[s];var r=typeof o==='string'?o:String(s);return v?r.replace(/\\{([a-zA-Z0-9_]+)\\}/g,function(m,k){return Object.prototype.hasOwnProperty.call(v,k)?String(v[k]):m;}):r;};</script>
+${uiLang === i18n.DEFAULT_LANGUAGE ? '' : `<script>
+// What the scripts draw after the page arrived (a toast, a menu, a dialog's words) is translated the same way
+// the server translates the page: a text node or a title, aria-label, placeholder or alt whose whole text is
+// in the catalog. Never inside code, a script, a terminal or translate="no": output stays as it is.
+(function(){var S=(window.WS_I18N||{}).strings||{},H=Object.prototype.hasOwnProperty,A=['title','aria-label','placeholder','alt'];
+var RAW=/^(SCRIPT|STYLE|CODE|PRE|KBD|SAMP|TEXTAREA)$/;
+function skip(e){for(;e;e=e.parentElement){if(RAW.test(e.tagName)||e.getAttribute('translate')==='no'||(e.classList&&e.classList.contains('xterm')))return true;}return false;}
+function tx(n){var v=n.nodeValue||'',t=v.trim().replace(/\\s+/g,' ');if(t&&H.call(S,t)&&S[t]!==t&&!skip(n.parentElement))n.nodeValue=v.replace(v.trim(),S[t]);}
+function at(e){if(skip(e))return;for(var i=0;i<A.length;i++){var v=e.getAttribute(A[i]);if(v){var t=v.trim();if(H.call(S,t)&&S[t]!==t)e.setAttribute(A[i],S[t]);}}}
+function walk(r){if(r.nodeType===3)return tx(r);if(r.nodeType!==1)return;at(r);var w=document.createTreeWalker(r,5),n;while((n=w.nextNode()))n.nodeType===3?tx(n):at(n);}
+new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='characterData')tx(m.target);else if(m.type==='attributes')at(m.target);else m.addedNodes.forEach(walk);}})
+.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:A});})();
+</script>`}
 <script>window.WS_SPEECH=${JSON.stringify(assistantSettings(context))};</script>
 <script src="${assetUrl('/mic.js')}" defer></script>
 <script src="${assetUrl('/narration.js')}" defer></script>
@@ -1298,6 +1345,7 @@ ${avatarOn ? `<script src="${assetUrl('/assistant-avatar-ui.js')}" defer></scrip
                 aria-label="Ctrl K: open the command palette" aria-keyshortcuts="Control+K Meta+K">
           <span uk-icon="icon: search; ratio: .9" aria-hidden="true"></span><kbd class="palette-trigger-key" aria-hidden="true">Ctrl K</kbd>
         </button>
+        ${languageMenuHtml()}
         <button class="uk-navbar-item theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode">
           <svg class="theme-icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
           <svg class="theme-icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -1314,8 +1362,8 @@ ${context === 'assistant' ? '' : `<aside class="assistant-side" aria-label="AI A
      the assistant; hovering it offers the same menu, so the view can be changed without opening it
      first — in the full-page view that is the only way to change it from an ordinary page. -->
 <div class="assistant-launcher-wrap">
-  <button class="assistant-launcher" type="button" title="Ask the ${esc(assistantIdentityFor(context).name)}"
-          aria-label="Ask the ${esc(assistantIdentityFor(context).name)}">${AI_MARK}</button>
+  <button class="assistant-launcher" type="button" title="${esc(i18n.t('Ask the {name}', { name: i18n.t(assistantIdentityFor(context).name) }))}"
+          aria-label="${esc(i18n.t('Ask the {name}', { name: i18n.t(assistantIdentityFor(context).name) }))}">${AI_MARK}</button>
   <div uk-dropdown="mode: hover; pos: right-bottom; offset: 8" class="assistant-dropdown launcher-dropdown">
     <ul class="uk-nav uk-dropdown-nav">${assistantMenuItemsHtml()}</ul>
   </div>
@@ -1602,7 +1650,9 @@ function assistantSettings(context) {
     own: meta ? meta.assistantSuggestions : undefined,
     global: (settings.assistant || {}).suggestions,
   });
-  return { ...panelConfig(settings), ...assistantIdentityFor(context), suggestions };
+  // In the language the page is drawn in (i18n.mts): a suggestion is a prompt the person sends, and the
+  // assistant answers in the language it is asked in. One the catalog has no words for stays as written.
+  return { ...panelConfig(settings), ...assistantIdentityFor(context), suggestions: suggestions.map((s) => i18n.t(s)) };
 }
 
 // The assistant's avatar (assistant.avatar in settings.yml): a robot button in the panel's header shows
@@ -1633,10 +1683,10 @@ function assistantHtml({ context = 'home' } = {}) {
       ${g.items.map((it) => `<option value="${esc(g.key)}/${esc(it.file)}">${esc(it.label === it.file ? it.file : `${it.label} — ${it.file}`)}</option>`).join('')}
     </optgroup>`).join('');
   const autoOption = (scope || isSettings)
-    ? `✨ Prompt mode: Auto — the agent decides (${scopeLabel})`
-    : '✨ Prompt mode: Auto — the agent decides';
-  const pickerLabel = isSettings ? `Prompt mode — ${scopeLabel}`
-    : scope ? `Prompt mode — ${scopeLabel} commands` : 'Prompt mode';
+    ? `✨ ${i18n.t('Prompt mode: Auto — the agent decides ({scope})', { scope: i18n.t(scopeLabel) })}`
+    : `✨ ${i18n.t('Prompt mode: Auto — the agent decides')}`;
+  const pickerLabel = isSettings ? `${i18n.t('Prompt mode')} — ${i18n.t(scopeLabel)}`
+    : scope ? i18n.t('Prompt mode — {scope} commands', { scope: i18n.t(scopeLabel) }) : i18n.t('Prompt mode');
   // Voice input switched off (assistant.voice_input: false, #760): the dock's Hold to talk and Keep listening are
   // drawn hidden, so they never show before the dock's script takes them out (public/assistant-avatar-ui.js).
   const listenHidden = speechAssistantSettings(loadSettings()).voiceInput ? '' : ' hidden';
@@ -3125,7 +3175,7 @@ function homeCardsHtml(message) {
           <div class="icon">${iconHtml(w.icon, 1.4)}</div>
           <h2 class="uk-card-title uk-margin-remove uk-text-bold">${esc(w.label)}</h2>
           <p class="uk-text-meta uk-margin-remove">${esc(w.subtitle)}</p>
-          <span class="uk-label ${hasBuilders ? 'uk-label-success' : ''} uk-margin-small-top">${projectCount} ${projectCount === 1 ? w.noun : w.nounPlural}${hasBuilders ? ' · buildable' : ''}</span>
+          <span class="uk-label ${hasBuilders ? 'uk-label-success' : ''} uk-margin-small-top">${esc(i18n.t('{count} {noun}', { count: projectCount, noun: i18n.t(projectCount === 1 ? w.noun : w.nounPlural) }))}${hasBuilders ? ` · ${esc(i18n.t('buildable'))}` : ''}</span>
         </a>
         ${require('./workspace-card-tools.mts').cornerHtml(w, { backupCount, backupsUrl: wsUrl(w.key, '/backups') })}
       </div>`;
@@ -4178,7 +4228,7 @@ async function projectRowsHtml(key, dir, state) {
     ${listControlsHtml(`/fragments/${key}/projects`, '#webship-workspace-projects', st, meta.nounPlural, statusFilter, null, { projectSorts: true })}
     ${narrowed ? `<p class="uk-text-meta">${pg.total} of ${detailed.length} ${esc(meta.nounPlural)}${st.q ? ` match “${esc(st.q)}”` : ''}${st.status && st.status !== 'all' ? `${st.q ? ' and ' : ' '}${esc(FILTER_CLAUSE[st.status] || `are ${(PROJECT_FILTERS[st.status] || '').toLowerCase()}`)}` : ''}.</p>` : ''}
     ${pager}
-    ${rows || `<p class="uk-text-meta">${narrowed ? `No ${esc(meta.nounPlural)} match that.` : `No ${esc(meta.nounPlural)} yet.`}</p>`}
+    ${rows || `<p class="uk-text-meta">${esc(narrowed ? i18n.t('No {noun} match that.', { noun: i18n.t(meta.nounPlural) }) : i18n.t('No {noun} yet.', { noun: i18n.t(meta.nounPlural) }))}</p>`}
     ${pager}`;
 }
 
@@ -4585,7 +4635,7 @@ function pageActionsHtml(context) {
             is not a place to go, which is exactly what a wordless glyph says. An icon-only button still
             needs a name, so it carries aria-label as well as the title a mouse sees. -->
        <button type="button" class="action-btn actions-assistant${context === 'assistant' ? ' is-current' : ''}"
-               title="Show, hide and manage the ${esc(assistantName)}">
+               title="${esc(i18n.t('Show, hide and manage the {name}', { name: i18n.t(assistantName) }))}">
          ${AI_MARK}<span class="action-label">${esc(assistantName)}</span>
        </button>
        <!-- bottom-right, not left-center: the control is placed now, not fixed to the rail. Centred on
@@ -6022,8 +6072,9 @@ const MIME = {
 // The stylesheet is assembled, not served: base, then every component in stated order, then the
 // chosen theme last so its tokens win. A component is a file under public/css/components/ — adding
 // one needs no code here, and two branches adding features no longer conflict over one file's tail.
-function serveAssembledCss(res, wanted) {
-  const css = assembleCss(wanted);
+function serveAssembledCss(res, wanted, rtl = false) {
+  // A right-to-left page (Arabic) gets the sheet mirrored: css-rtl.mts.
+  const css = rtl ? require('./css-rtl.mts').flipCss(assembleCss(wanted)) : assembleCss(wanted);
   res.writeHead(200, {
     'Content-Type': 'text/css; charset=utf-8',
     'Content-Length': Buffer.byteLength(css),
@@ -6079,7 +6130,16 @@ function serveStatic(pathname, res, req) {
 
 // Each request is answered inside its own context, so a link a page draws (the logo, a workspace card) leads
 // back to the address it was asked on rather than always to the hub (urls.js).
-const server = http.createServer((req, res) => withRequest(req, () => onRequest(req, res)));
+// Each request in its language (i18n.mts): the person's own choice, else the Workspace's. An HTML
+// answer handed to res.end in one piece is translated on its way out; streamed output is not.
+const server = http.createServer((req, res) => withRequest(req, () => {
+  let lang = i18n.DEFAULT_LANGUAGE;
+  try { lang = i18n.languageFor(req.headers.cookie, loadSettings().language); } catch (_) { /* English */ }
+  return i18n.withLanguage(lang, () => {
+    i18n.localizeResponse(res, lang);
+    return onRequest(req, res);
+  }, i18n.ownChoice(req.headers.cookie));
+}));
 
 async function onRequest(req, res) {
   // Set once, for all 56 HTML responses, rather than at each writeHead — which is why only
@@ -8390,7 +8450,14 @@ Summarise what you changed and how to verify it`,
         return res.end(JSON.stringify(out));
       }
       // Assembled, so it must be answered before the file server looks for a style.css on disk.
-      if (pathname === '/style.css') return serveAssembledCss(res, styleSettings().theme);
+      // A language's strings for the browser scripts (wsT and the page's own translator), cached by version.
+      { const m = pathname.match(/^\/i18n\/([a-z]{2,3})\.js$/);
+        if (m && i18n.isUiLanguage(m[1])) {
+          const body = `window.WS_I18N=window.WS_I18N||{};window.WS_I18N.strings=${JSON.stringify(i18n.catalogFor(m[1])).replace(/</g, '\\u003c')};`;
+          res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+          return res.end(body);
+        } }
+      if (pathname === '/style.css') return serveAssembledCss(res, styleSettings().theme, new URL(req.url, 'http://localhost').searchParams.get('dir') === 'rtl');
       if (serveStatic(pathname, res, req)) return;
       res.writeHead(404, { 'Content-Type': 'text/plain' });
       return res.end('Not found');

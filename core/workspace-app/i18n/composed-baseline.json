@@ -1,0 +1,505 @@
+{
+  "actions/ai-items.js": [
+    "No {…}/{…}.",
+    "add {…} → {…}",
+    "clone {…} to {…}",
+    "generate the {…} {…}",
+    "update {…}",
+    "{…}. Restart {…} to pick it up."
+  ],
+  "actions/checks.js": [
+    "Could not read that package: {…}"
+  ],
+  "actions/claude-session.js": [
+    "Could not resume it: {…}",
+    "Exit Claude Code in {…} (/exit)",
+    "claude --resume {…}"
+  ],
+  "actions/commands-center.js": [
+    "{…} copy",
+    "→ {…} as"
+  ],
+  "actions/composer.js": [
+    "Not run in {…}: this workspace only edits composer.json — validate, and require or remove with --no-update.",
+    "Not running {…}: {…}.",
+    "{…} has no composer.json.",
+    "{…}'s composer.json has no script called {…}."
+  ],
+  "actions/ddev-addons.js": [
+    "ddev add-on get {…}",
+    "ddev add-on {…} {…}"
+  ],
+  "actions/ddev-mail.js": [
+    "Mailpit did not answer: {…}"
+  ],
+  "actions/ddev.js": [
+    "ddev import-db {…}",
+    "ddev {…}",
+    "{…} has no database to export: it keeps none (its folder is the whole of it).",
+    "{…} has no database to import into: it keeps none.",
+    "{…} is not running — start it first.",
+    "{…} {…} — it needs confirmation."
+  ],
+  "actions/folders.js": [
+    "{…} running in it as"
+  ],
+  "actions/images-svg.js": [
+    "after {…} attempt{…}"
+  ],
+  "actions/images.js": [
+    "Described, for about ${…}.",
+    "Made {…} image{…} in"
+  ],
+  "actions/node.js": [
+    "Not running {…}",
+    "{…} has no package.json.",
+    "{…} has no such command in {…}.",
+    "{…} has no {…} to install from.",
+    "{…}'s package.json has no script called {…}."
+  ],
+  "actions/notes.js": [
+    "The note could not be written: {…}"
+  ],
+  "actions/rag.js": [
+    "A RAG server called {…} already exists — pick it from the list instead.",
+    "The {…} RAG server is not running — start it from the",
+    "build the RAG server {…}",
+    "matches {…}.",
+    "score {…}",
+    "{…} passages for {…} in"
+  ],
+  "actions/runtime.js": [
+    "{…} has no database to export: it keeps none.",
+    "{…} has no database.",
+    "{…} is not running: start it first.",
+    "{…} {…}: it needs confirmation."
+  ],
+  "actions/screens.js": [
+    "Could not reach {…}:",
+    "Could not stop {…}: {…}",
+    "The Claude Code options could not be read on this machine: {…}",
+    "claude --resume {…} {…}"
+  ],
+  "actions/step-packs.js": [
+    "run {…}"
+  ],
+  "actions/testing.js": [
+    "🗑️ Deleted {…} file{…} ({…})."
+  ],
+  "actions/video-edit.js": [
+    "video edit {…}"
+  ],
+  "ai-anycli-cli.js": [
+    "No source for {…} yet. Add one: --source-add"
+  ],
+  "ai-anycli-page.js": [
+    ": switch one off, change the default or add your own there.{…}",
+    "GitHub, GitLab (git.drupalcode.org, gitlab.com, your own) and Bitbucket, over https. A tree address picks a branch and a folder. Files only: each one is listed below when it is fetched, and nothing fetched is ever run.{…}",
+    "No {…} in {…}/ yet.",
+    "from {…}",
+    "in {…}",
+    "into {…}/",
+    "plugin {…}",
+    "{…} item{…}"
+  ],
+  "ai-items.js": [
+    "' --- # /{…} Do",
+    "--- # {…} ## Instructions -",
+    "--- name: {…} description:",
+    "--- name: {…} description: Use this agent to",
+    ". tools: - Bash - Read - Glob - Grep --- # {…} You are the specialist agent for"
+  ],
+  "assistant.js": [
+    "- Agents ({…}), in ~/.claude/agents/",
+    "- Build a new project: cd {…}/",
+    "- Commands ({…}), in ~/.claude/commands/",
+    "- Create/edit AI agents, skills, prompts, docs: write markdown files with Bash redirection — agents: {…}/agents/",
+    "- Inspect: ls {…}/",
+    "- Skills ({…}), in ~/.claude/skills/",
+    "- Start/stop an existing project: cd {…}/",
+    ".html --standalone ; capture a site screenshot with: chromium --headless --no-sandbox --window-size=1440,1200 --screenshot={…}/docs/",
+    ".md (YAML frontmatter: name, description, tools), skills: {…}/skills/",
+    ".md, docs: {…}/docs/",
+    ".{…} (its dashboard page), and every running project has https://",
+    ".{…} (its real site) — prefer these hierarchical URLs in OPEN directives; the canonical https://",
+    "Default domain scheme (hub domain: {…}): each workspace has",
+    "Go to {…}",
+    "can watch it: cd {…}/",
+    "from inside {…}/"
+  ],
+  "audio-voice.js": [
+    "Add an ElevenLabs key at /settings. It needs permission for {…}.",
+    "Could not ask the voice command: {…}",
+    "Spends ElevenLabs credits, by the length of what it makes, and needs the {…} permission on the key. You are asked before anything is sent.",
+    "Spends ElevenLabs credits. {…}{…}You are asked before anything is sent.",
+    "is not available: {…}",
+    "of {…} characters",
+    "was not made{…}.",
+    "{…} come from ElevenLabs, which is not available: {…}"
+  ],
+  "build-ai.js": [
+    "claude {…}"
+  ],
+  "build-order-page.js": [
+    "Move {…} down",
+    "Move {…} up",
+    "Reset {…}",
+    "The order of the commands in {…}."
+  ],
+  "command-author.js": [
+    "` header on line 3. The smoke test at core/scripts/tests/cmd-smoke-test.sh enforces the header on cmd-*-project.sh. 2. The bootstrap, verbatim, so a fresh clone needs no setup and no environment variable: WORKSPACE_SCRIPTS=\"${WORKSPACE_SCRIPTS:-$(cd \"$(dirname \"${BASH_SOURCE[0]}\")/../core/scripts\" && pwd)}\"; source ${WORKSPACE_SCRIPTS}/bootstrap.sh || exit 1 ; 3. `eval $(parse_yaml ${WORKSPACE_CONFIG}/workspace.{…}.settings.yml);` — this is where `doc_name` comes from, and every function below uses it. 4. `ARGPARSE_DESCRIPTION=\"…\"` then `source ${WORKSPACE_SCRIPTS}/args/arg-"
+  ],
+  "commands-page.js": [
+    "(one of its {…} steps)",
+    ", each single-quoted for you. It cannot contain $ or a backtick. {…}",
+    "It shows on the rows its node filter matches ({…}), and runs on that row's project.",
+    "Overwrite with the copy in {…}; a differing local copy is kept under backups/",
+    "Run {…}",
+    "The built-in commands ({…})",
+    "What it runs on: {…}",
+    "{…} of {…} commands."
+  ],
+  "ddev-addons-page.js": [
+    "Add-ons for {…}",
+    "Install {…} into this project",
+    "Nothing in the registry matches “{…}”.",
+    "Remove {…} and the {…} file(s) it owns",
+    "Take the newest release of {…} into this project",
+    "The registry does not list {…} — it may have moved or been renamed.",
+    "{…}–{…} of {…}"
+  ],
+  "ddev-addons.js": [
+    "The add-on registry could not be read{…}.",
+    "{…} is not in the DDEV add-on registry."
+  ],
+  "ddev-custom-commands.js": [
+    "ddev {…} · start first",
+    "{…} ddev {…}"
+  ],
+  "ddev-import.mts": [
+    "Import a database into {…}",
+    "plugin, which checks that a dump is whole before it touches anything. The database is exported into this list first, in the same command, as a {…} dump of its own: if the export fails nothing is imported, and if the import is wrong the export is here to import back."
+  ],
+  "ddev-mail-page.js": [
+    "Mail from {…}",
+    "Mailpit is not answering: {…}.",
+    "Nothing in this mailbox matches “{…}”.",
+    "Showing the newest {…} of {…} — the rest are in Mailpit.",
+    "{…} unread"
+  ],
+  "ddev-snapshots.mts": [
+    "This snapshot is {…} and the project runs {…}."
+  ],
+  "folders.mts": [
+    "New folder in {…}"
+  ],
+  "images-ai.js": [
+    "A short description and an alt text are written by {…}, and the prompt is kept in a",
+    "Edit {…} with {…} into a new file",
+    "{…}, saved as"
+  ],
+  "images-create.js": [
+    "{…} px",
+    "{…}, centred"
+  ],
+  "images-page.js": [
+    "Describe {…} with AI: a summary and an alt text (paid, about $0.001)",
+    "Download {…} · {…}",
+    "{…} of {…} {…} match “{…}”."
+  ],
+  "images-providers/claude-code.js": [
+    "Draw an image as SVG code. You cannot make a photo, so make a clean, flat vector illustration. The image: {…} {…}{…} Write exactly two files in the current folder and nothing else: 1. {…}.svg: one self-contained SVG with viewBox=\"0 0 {…} {…}\" and no width or height attribute. No"
+  ],
+  "images-svg-core.mts": [
+    "The drawing used markup that is not allowed ({…}), and {…} drawable element{…} lost with it. Draw it again with plain SVG shapes only.",
+    "group{…}, and it needs at least {…}",
+    "it has {…}"
+  ],
+  "images-svg.js": [
+    "Sanitised (no scripts, handlers or outside links), at least {…} shapes in {…} parts; a thin or unsafe answer is retried with the reason, up to {…} attempts",
+    "{…}, with its prompt, summary and alt text"
+  ],
+  "navigation-page.js": [
+    "How much of {…} is shown"
+  ],
+  "plugin-loader.js": [
+    "Plugin page failed: {…}",
+    "Plugin {…} failed: {…}"
+  ],
+  "project-make.js": [
+    "The AI (Claude Code) opens {…} and makes {…}. You watch it on Screens, and it stops to ask before anything that costs money."
+  ],
+  "report-pdf.js": [
+    "{…} failed",
+    "{…} passed",
+    "{…} scenario{…} ·",
+    "{…} steps · {…}",
+    "{…} workspace · run of {…} · {…} of step time",
+    "{…} · {…} scenarios · {…} steps · {…} of step time · rendered by the Webship Workspace dashboard. Screenshots of failures are embedded, so this file is complete on its own.",
+    "{…} — automated test report"
+  ],
+  "row-layout.js": [
+    "Add an action to {…}",
+    "All {…} rows are in use. Remove one first.",
+    "How much of {…} is shown",
+    "How much of {…} is shown on a project row",
+    "Move {…} down",
+    "Move {…} up",
+    "Row {…}",
+    "Run {…}",
+    "Runs {…} step{…}:",
+    "now, and up to {…} are allowed.",
+    "step {…} failed",
+    "yours · {…}",
+    "{…} action{…}",
+    "{…} could not be read ({…}), so the defaults are in use. Saving here replaces it.",
+    "{…} could not be read ({…}), so the layout it ships is not in use.",
+    "{…} lays out its own columns."
+  ],
+  "screens.js": [
+    "({…} session{…} no transcript written yet, so",
+    "All Claude Code options ({…})",
+    "Exit Claude Code in {…} (/exit)",
+    "cannot open {…}.)",
+    "claude --resume {…}, in a new screen in",
+    "in {…} · started {…} · {…}",
+    "on this machine ({…}), so only the prompt and the resume list are offered.",
+    "pid {…} · since {…}",
+    "pid {…} · up {…}",
+    "since {…}",
+    "{…} Read from",
+    "{…} across",
+    "{…} in",
+    "· started {…} · {…}",
+    "· {…} to pick from",
+    "✋ Waiting for you · {…}"
+  ],
+  "server.js": [
+    "'{…}' already exists in this workspace — remove it first, then restore.",
+    "'{…}' is not a git checkout, so there is no repository to add a worktree to.",
+    "'{…}/{…}' already exists — pick another name.",
+    "({…} for this builder)",
+    ", {…} entries",
+    "A git worktree of {…}: one shared .git, its own database",
+    "A {…}: edit it in the",
+    "Add {…} from any GitHub repo",
+    "Back up this {…}",
+    "Clone this {…} — a copy, or a git worktree sharing its history",
+    "Clone this {…}…",
+    "Clone {…}",
+    "Composer · {…}",
+    "Configure DDEV — {…}",
+    "Copies it under a new name and rewrites its identity, so the copy is a separate {…} rather than a duplicate claiming the same name. The original is untouched.",
+    "Could not add it: {…}",
+    "Could not reorder: {…}",
+    "Could not save {…}: {…}",
+    "Could not write it: {…}",
+    "Could not write {…}: {…}",
+    "Delete the {…} (keeps the files)…",
+    "Describe (address, {…})",
+    "Describe what this {…} should do — e.g. 'reviews cmd-*.sh scripts for containers-only compliance and reports violations'",
+    "Domains for {…}",
+    "Download {…} · {…}",
+    "File an issue and open a PR sharing this {…} on",
+    "Filter the {…} addresses of",
+    "Filter {…} addresses",
+    "Filter {…} by state",
+    "Generate a {…} with AI",
+    "Identical to {…}@",
+    "In {…}",
+    "Make a new version of {…}: voice, Webship logo and music, speed and length, sections",
+    "No icon matches “{…}”.",
+    "No {…} here yet",
+    "No {…} match “{…}”.",
+    "No {…} yet — put them in",
+    "Node · {…}",
+    "Not a valid {…} name",
+    "Not in {…} — Propose PR shares it",
+    "Not on {…} yet: clone, snapshots, add-ons and extra domains. They are DDEV's for now (webship/workspace#694).",
+    "Note on {…}",
+    "On {…},",
+    "Open {…} in Attu",
+    "Placed by the plugin {…}{…}: an update of the plugin updates it, unless it was changed here",
+    "Propose {…} to {…}",
+    "RAG server for {…}",
+    "Remove {…}",
+    "Removes the {…} of this site. Its files stay, and Start builds it again with an empty database.",
+    "Run a tool in {…}",
+    "Run every check{…}",
+    "Run the tests{…}",
+    "Save {…}",
+    "Scaffolded {…}/{…} — opening the editor…",
+    "Scaffolding failed: {…}",
+    "Search {…}",
+    "Search {…} icons by name…",
+    "Showing the first {…} of {…} — download it for the rest.",
+    "Snapshots of {…}",
+    "Start, stop, back up and inspect this {…} project",
+    "Take {…}'s version of this {…} into this folder — installing it anywhere stays a separate step",
+    "The AI did not produce a usable name (got: {…}). Name it yourself.",
+    "The Claude Code options could not be read on this machine: {…}",
+    "The copy in {…} differs from this folder's — Update takes the repo's version, Propose PR shares yours",
+    "The copy in {…} differs from this one — Pull takes the repo's version, Propose PR shares yours",
+    "The quick brown fox — {…} body, {…} heading.",
+    "The screenshots and recordings below are from EARLIER runs — newest {…}, report {…}. They are not cleared between runs, so a name saying FAILED need not contradict the summary above.",
+    "This project pins {…}: {…} here would write a second lock file.",
+    "What is this {…} for? This goes into the issue and the pull request.",
+    "Yes, delete it anyway — the {…} unpushed commit(s) go with it",
+    "Yes, orphan the {…} worktree(s) that depend on this checkout",
+    "against {…}",
+    "build ({…})",
+    "changelogs across {…} workspaces, between them {…} releases and {…} entries. Found by walking the tree rather than from a list, so a checkout added tomorrow appears here on its own. Read from each one's own file — nothing here writes to any of them.",
+    "clone {…} → {…}/{…}",
+    "declares {…}",
+    "for this command — {…} line{…} added, {…} removed.",
+    "from {…}",
+    "from {…},",
+    "generate the doc {…}",
+    "gh: signed in as {…}",
+    "in {…}",
+    "in {…}, written for its purpose",
+    "is also claimed by {…}: whichever started last answers there, so this link would be a guess",
+    "main checkout · {…} worktree(s)",
+    "of {…} scenarios in {…} features",
+    "one {…} (optional)",
+    "owner/repo, owner/repo@branch, or a github.com URL — a /tree/ URL picks a branch and folder. Review third-party {…} before use — a session runs them with its full permissions.",
+    "remove the project{…}{…}",
+    "render {…}.html",
+    "render {…}.pdf",
+    "restore {…}",
+    "screenshot {…}.png",
+    "worktree · {…}",
+    "{…} Backups",
+    "{…} Nothing was written.",
+    "{…} action{…}",
+    "{…} as it is on disk. It is written back whole, so comments and order are yours to keep — and it must parse as YAML, or nothing is written.",
+    "{…} cannot be deleted:",
+    "{…} command{…}",
+    "{…} failed",
+    "{…} field{…} the placeholder",
+    "{…} file",
+    "{…} files",
+    "{…} has no",
+    "{…} has no database to import into: it keeps none (its folder is the whole of it).",
+    "{…} has no list of test users: it is not a Drupal project, and no installed plugin claims it with a list of its own. Nothing was started.",
+    "{…} here ·",
+    "{…} in",
+    "{…} installed in",
+    "{…} is a link out of the folder: it is not written from here.",
+    "{…} is a set — its order carries no meaning, so it cannot be reordered.",
+    "{…} is already in {…}.",
+    "{…} is in",
+    "{…} is not a list in {…}.",
+    "{…} is not in the list.",
+    "{…} of {…} {…}",
+    "{…} of {…} {…} match “{…}”.",
+    "{…} passed",
+    "{…} release{…} · {…} entries ·",
+    "{…} report{…}",
+    "{…} secret{…}",
+    "{…} skipped",
+    "{…} the",
+    "{…} unreleased",
+    "{…} worktree(s) live off its",
+    "{…} · test report",
+    "{…} · {…} lines. This is a script the dashboard and your terminal both execute, so it is checked with",
+    "{…} · {…} · served from",
+    "{…} — not a known value",
+    "{…}'s profile folder is not a plain name (",
+    "{…}/{…} already exists — open it in the editor instead.",
+    "{…}–{…} of {…}",
+    "· page {…} of {…}",
+    "· plugin {…}",
+    "· shared with {…}",
+    "· {…} release{…} · last changed {…}",
+    "· {…} tokens · {…}",
+    "— both would want https://{…}.ddev.site",
+    "— the workspace in the name, matching the hierarchical address{…}",
+    "— {…} key(s) updated:",
+    "✋ {…} waiting",
+    "✓ {…}/{…} is free — becomes https://{…}.ddev.site",
+    "✗ DDEV already has a project named {…} (in another folder).",
+    "✗ a folder called {…} already exists in",
+    "✗ https://{…}.ddev.site is already answered by {…} — the clone would take that address from it.",
+    "✗ {…}/{…} already exists — this will not clone over it."
+  ],
+  "settings-home.mts": [
+    "Update {…}",
+    "npm could not be asked for newer versions ({…}). The versions shown are the ones installed here."
+  ],
+  "settings-model.mts": [
+    "Activate{…}",
+    "Add {…}",
+    "Install{…}",
+    "Needs {…}",
+    "{…} placed file{…} gone"
+  ],
+  "settings-plugin-page.mts": [
+    ": not on this machine{…}.",
+    "Activate{…}",
+    "Deactivate {…}? Its menus and pages go; its files and settings stay.",
+    "Install{…}",
+    "It {…}{…}.",
+    "No plugin called {…} is added to this workspace.",
+    "Remove {…}? Its package leaves the dashboard and plugins.{…} leaves settings.yml. Its settings file, if it has one, stays. Require brings it back.",
+    "This workspace has {…}.",
+    "Turn it on: {…} step{…} left",
+    "Uninstall {…}? What Install placed is removed (a file edited here is kept) and the plugin is deactivated.",
+    "Update to {…}",
+    "Version {…} is on npm.",
+    "{…} cannot be deactivated or uninstalled while",
+    "{…} it, so it stays in the dashboard.",
+    "{…} it. Remove {…} first.{…}",
+    "{…} placed",
+    "{…} written by Install{…}.",
+    "{…}Deactivate keeps {…}.{…}"
+  ],
+  "src/browser/mic.ts": [
+    "Dictation stopped: {…}",
+    "{…} voices in this browser",
+    "{…} — not installed in this browser"
+  ],
+  "src/browser/terminal.ts": [
+    "{…} px"
+  ],
+  "src/browser/ui/04-tab-modals.ts": [
+    "Loading {…}…",
+    "{…} could not be loaded: the dashboard did not answer."
+  ],
+  "src/browser/ui/09-page-room.ts": [
+    "✋ {…} waiting · {…}"
+  ],
+  "step-packs-page.js": [
+    "Extra steps for {…}",
+    "Run one feature of {…}",
+    "for {…}",
+    "in a screen. {…}",
+    "installed {…}",
+    "profile {…}",
+    "{…} feature{…} in tests/features/{…}/"
+  ],
+  "test-reports.js": [
+    "Delete all {…} {…}",
+    "No {…} in this report — a run writes its own.",
+    "{…}–{…} of {…} · page {…} of {…} · newest first"
+  ],
+  "transcripts.mts": [
+    "Transcript {…}"
+  ],
+  "video-edit.js": [
+    "Borrow {…}: from the video",
+    "Filter the {…} videos",
+    "Make {…}, which spends ElevenLabs credits",
+    "The part ({…} video)",
+    "The part ({…} video, no timed script)",
+    "The scene is the Webship logo on the brand colour. Music plays across it, or the first and last 8 seconds when there is no scene, and fades out. {…}",
+    "{…} · {…}. The original is never changed."
+  ],
+  "workspace-card-tools.mts": [
+    "Edit the {…} card",
+    "View the {…} backup{…} for"
+  ],
+  "workspace-delete.js": [
+    "Delete the {…} workspace"
+  ]
+}

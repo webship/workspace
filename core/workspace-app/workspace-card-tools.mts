@@ -7,6 +7,7 @@
 
 import { esc } from './html.mts';
 import { iconHtml } from './icons.mts';
+import { t } from './i18n.mts';
 
 /** A workspace, as far as its card's tools read it. */
 export interface CardWorkspace { key: string; label: string; icon?: string }
@@ -23,10 +24,10 @@ export function cornerHtml(w: CardWorkspace, { backupCount = 0, backupsUrl = '' 
       ${backups}
       <button type="button" class="ws-card-tool" hx-get="/fragments/workspace-edit/${encodeURIComponent(w.key)}"
               hx-target="#editor-modal-body" hx-swap="innerHTML"
-              title="Edit the ${esc(w.label)} card: its icon and description" aria-label="Edit ${esc(w.label)}">${iconHtml('tabler:pencil', 0.75)}</button>
+              title="${esc(t('Edit the {name} card: its icon and description', { name: t(w.label) }))}" aria-label="${esc(t('Edit {name}', { name: t(w.label) }))}">${iconHtml('tabler:pencil', 0.75)}</button>
       <a class="ws-card-tool" href="/settings/${encodeURIComponent(file)}"
          data-tabmodal-open="/fragments/settings/modal?tab=${encodeURIComponent(file)}"
-         title="${esc(w.label)} settings: ${esc(file)}" aria-label="${esc(w.label)} settings">${iconHtml('tabler:settings', 0.75)}</a>
+         title="${esc(t('{name} settings: {file}', { name: t(w.label), file }))}" aria-label="${esc(t('{name} settings', { name: t(w.label) }))}">${iconHtml('tabler:settings', 0.75)}</a>
     </div>`;
 }
 

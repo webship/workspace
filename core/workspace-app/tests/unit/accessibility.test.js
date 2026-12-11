@@ -132,5 +132,5 @@ test('deep-chat’s own buttons are named', () => {
   // from our side rather than by forking the vendored bundle.
   assert.match(ui, /const nameChatButtons/);
   assert.match(ui, /'#microphone-button', 'Dictate the message'/);
-  assert.match(ui, /aria-label', label/);
+  assert.match(ui, /aria-label', window\.wsT \? window\.wsT\(label\) : label/, 'named in the page\'s language (#1118)');
 });

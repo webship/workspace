@@ -107,7 +107,7 @@ test('the composer is never handed an empty placeholder', () => {
   // remove its placeholder, it restores deep-chat's. Whatever is passed must be a real string, and
   // the hiding is done in CSS — which also keeps the aria-label that textbox needs.
   const ui = fs.readFileSync(path.join(__dirname, '..', '..', 'public', 'ui.js'), 'utf8');
-  assert.match(ui, /placeholder: \{ text: cfg\.placeholder \|\| `Message the \$\{cfg\.name \|\| 'AI Assistant'\}` \}/,
+  assert.match(ui, /placeholder: \{ text: cfg\.placeholder \|\| \(window\.wsT \? window\.wsT\('Message the \{name\}', \{ name: window\.wsT\(cfg\.name \|\| 'AI Assistant'\) \}\) : `Message the \$\{cfg\.name \|\| 'AI Assistant'\}`\) \}/,
     'an empty text here brings back "Ask me anything!"');
   assert.match(ui, /#text-input:empty::before \{ content: "" !important; \}/,
     'the placeholder is hidden by blanking what is drawn, not by blanking what it is called');
