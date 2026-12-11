@@ -45,6 +45,15 @@ source ${WORKSPACE_SCRIPTS}/bootstrap-functions.sh || exit 1 ;
 # Load settings.
 eval $(parse_yaml ${WORKSPACE_CONFIG}/settings.yml);
 
+# The product's name (settings.yml brand.name, one string or one per language: its English one),
+# for what the scripts print and the prompts they write (#1120).
+WORKSPACE_BRAND="${brand_name_en:-${brand_name:-Webship Workspace}}";
+# Written on one line, { en: Acme Workspace, ar: ... }: its en value.
+if [[ "${WORKSPACE_BRAND}" == "{"* ]] ; then
+  WORKSPACE_BRAND="$(printf '%s' "${WORKSPACE_BRAND}" | sed -nE 's/.*[{,][[:space:]]*en:[[:space:]]*"?([^",}]+)"?.*/\1/p' | sed 's/[[:space:]]*$//')";
+  WORKSPACE_BRAND="${WORKSPACE_BRAND:-Webship Workspace}";
+fi
+
 # The settings files installed plugins own (core/config/plugin.<name>.settings.yml), as
 # plugin_<name>_<key> variables, so a plugin's bash hooks read the same values the dashboard does.
 for plugin_settings_file in "${WORKSPACE_CONFIG}"/plugin.*.settings.yml ; do

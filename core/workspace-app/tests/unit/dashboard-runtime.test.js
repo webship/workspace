@@ -446,7 +446,7 @@ test('on a plain address the page names that address, and its cookies are that a
   }
   urls.withRequest(req('evil"><script>'), () => assert.doesNotMatch(urls.hereName(), /[<>"]/));
   const server = read(CORE, 'workspace-app/server.js');
-  assert.match(server, /container-based tooling · <a href="\/">\$\{esc\(hereName\(\)\)\}<\/a>/);
+  assert.match(server, /container-based tooling`\} · <a href="\/">\$\{esc\(hereName\(\)\)\}<\/a>/, 'after the footer, which brand.footer may change (#1120)');
   assert.doesNotMatch(server, />workspace\.ddev\.site<\/a>/, 'the footer no longer names the hub on every address');
   const chats = require(path.join(CORE, 'workspace-app', 'chat-threads.js'));
   urls.withRequest(req('127.0.0.1:3000'), () => assert.doesNotMatch(chats.threadCookie(chats.newId()), /Domain=/));

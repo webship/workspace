@@ -55,6 +55,6 @@ test('every picture the guide shows exists and /help serves its path', () => {
 test('/help is wired up and reachable from every page', () => {
   const src = fs.readFileSync(path.join(APP, 'server.js'), 'utf8');
   assert.ok(src.includes("pathname === '/help'"), 'no /help route');
-  assert.ok(src.includes("navLink('/help'"), 'no Help entry in the actions rail');
+  assert.ok(src.includes("navLink(brand().links.help"), 'no Help entry in the actions rail (brand.links.help, /help by default: #1120)');
   assert.ok(src.includes('USER-GUIDE.md'), '/help no longer reads the guide');
 });

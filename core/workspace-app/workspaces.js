@@ -103,7 +103,7 @@ function hubDomain() {
 function loadStyleFile() {
   try {
     const doc = loadYaml(path.join(CONFIG_DIR, 'style.yml'));
-    return doc && typeof doc === 'object' ? doc : {};
+    return doc && typeof doc === 'object' ? require('./i18n.mts').flattenLanguages(doc, 'style.yml') : {};
   } catch (_) {
     return {};
   }
@@ -132,11 +132,16 @@ function imageSize(file) {
 
 function styleSettings() {
   const s = { ...(loadSettings().style || {}), ...loadStyleFile() };
+  // The brand's own logo and favicon (settings.yml brand:, #1120) win over the style's.
+  const b = require('./brand.mts').brandOf(loadSettings(), s);
+  if (b.logo) s.logo_on_light = b.logo;
+  if (b.logoDark) s.logo_on_dark = b.logoDark;
+  if (b.favicon) s.favicon_png = b.favicon;
   const one_of = (v, allowed, fallback) => (allowed.includes(String(v)) ? String(v) : fallback);
   const logoOnLight = s.logo_on_light || 'logo.png';
   const logoOnDark = s.logo_on_dark && s.logo_on_dark !== 'logo.png' ? s.logo_on_dark : 'logo-dark.png';
   return {
-    workspaceName: typeof s.workspace_name === 'string' && s.workspace_name.trim() ? s.workspace_name.trim() : 'Workspace',
+    workspaceName: b.shortName,
     mode: one_of(s.mode, ['light', 'dark', 'system'], 'light'),
     editorTheme: one_of(s.editor_theme, ['auto', 'light', 'dark'], 'auto'),
     logoOnLight,

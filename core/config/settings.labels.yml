@@ -19,6 +19,35 @@
 #
 # Keys absent from this file still work; they render as a plain text row named after the key.
 
+brand.name:
+  label: Product name
+  info: >-
+    What this workspace is called in page titles, the sign-in page, the AI Assistant and the test report.
+    One name, or one per language (en required).
+brand.short_name:
+  label: Short name
+  info: The word beside the logo in the toolbar. Empty uses style.yml's workspace_name.
+brand.tagline:
+  label: Tagline
+  info: A line above the home page's workspaces. Empty shows none.
+brand.footer:
+  label: Footer
+  info: The footer's text on every page. Empty shows the core repository and "container-based tooling".
+brand.logo:
+  label: Logo
+  info: A file under core/workspace-app/public/ for a light page. Empty uses style.yml's logo_on_light.
+brand.logo_dark:
+  label: Logo on a dark page
+  info: A file under core/workspace-app/public/. Empty uses style.yml's logo_on_dark.
+brand.favicon:
+  label: Favicon
+  info: A PNG under core/workspace-app/public/. Empty uses style.yml's favicon_png.
+brand.links.help:
+  label: Help link
+  info: Where the rail's Help button goes. /help is the built-in user guide; an https address opens your own.
+brand.links.docs:
+  label: Documentation link
+  info: An https address shown in the footer as Documentation. Empty shows no link.
 account.mail:
   label: Admin email
   info: That admin address. Drupal sends its site mail to it.
@@ -486,7 +515,7 @@ style.theme:
   options: from:themes
 style.workspace_name:
   label: Workspace name
-  info: The word beside the Webship wordmark in the toolbar.
+  info: The word beside the logo in the toolbar. brand.short_name in settings.yml wins when set.
 themes:
   label: Themes
   info: The themes this workspace rebuilds. Drag to reorder.
