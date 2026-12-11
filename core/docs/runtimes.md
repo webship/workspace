@@ -198,6 +198,22 @@ worker, a service of its own, `1g` (`rt_memory web 2g ; rt_memory worker 1g`).
 
 A project with no limit set is written exactly as before: no key, no line, no file.
 
+## An address on https
+
+Off DDEV a project's address is `http://` on its own port (webship/workspace#1023). A platform that serves TLS itself
+on that port (Vaultwarden's web vault refuses plain HTTP) says so after `ddev config`:
+
+```bash
+rt_scheme https                 # or: rt_meta_set scheme https "<root>"
+```
+
+It writes `scheme: https` in the `x-webship` block, which stays when the files are written again. `rt_url`, the suite's
+`LAUNCH_URL` and the dashboard's row link then say `https://127.0.0.1:<port>` (Docker Compose, Podman, Lando) or
+`https://<node>:<NodePort>` (Kubernetes). `rt_scheme http` puts the default back. Any value but `https` reads as
+`http`, and `rt_scheme` refuses one. On DDEV the router serves https already and nothing changes; Docksal's address is
+its proxy's and stays `http://<name>.docksal.site`. The mailbox stays `http`. Kubernetes' liveness probe of a generic
+stack (`probe.sh`) tries `https` on the port when plain `http` gets no answer, so a TLS-only server passes it.
+
 ## In the dashboard
 
 A site on Docker Compose, Podman, Kubernetes, Lando or Docksal has the row a DDEV project has. Its card shows **Running** or **Stopped** (the chip is the switch), links to the site's own address, and carries a **DOCKER**, **PODMAN**, **K8S**, **LANDO** or **DOCKSAL** menu where the DDEV menu sits: start, stop, restart, describe, the web logs, a shell in the web container, export the database, back up, delete the containers (or the namespace) and remove the project. Each entry runs as a screen session, like the DDEV menu's.
