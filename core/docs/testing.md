@@ -18,7 +18,11 @@ On a project built on another runtime (`--runtime docker`, `podman` or `kubernet
 same stack up without the DDEV add-on: webship-js is installed and scaffolds itself (`init-webship-js`), and the
 suite runs in a tests container of the Workspace's own image (`core/config/runtimes/tests`: Node.js 26 and the
 libraries Playwright's browsers need), on the host's network, against the site's own address. The browsers and
-npm's cache live in one volume every project shares (`webship-workspace-tests`).
+npm's cache live in one volume every project shares (`webship-workspace-tests`). A step that runs something in the
+app's own container (Rails' console) goes through a command the platform plugin declared (`rt_test_command`,
+webship/workspace#1056): `node .webship/runtime/app-command.js <name>` in the suite, its input on stdin, run by a
+helper on the host for the length of the run, which offers the tests container that project's declared commands and
+nothing else ([the plugin contract](../workspace-app/PLUGINS.md#a-platform-as-a-plugin)).
 
 Any other webship-js extra-steps pack (`@webship-js/<name>-steps`) is added from the same command:
 
