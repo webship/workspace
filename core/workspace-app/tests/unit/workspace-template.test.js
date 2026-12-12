@@ -222,3 +222,36 @@ test('brand files: copied next to the settings, an SVG without its script, and s
     assert.strictEqual(tpl(root, 'plan', out).status, 1);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
+
+test('a template never overwrites a secret, wipes an absent section, breaks a file or copies a non-picture', () => {
+  const root = tree();
+  try {
+    fs.writeFileSync(cfg(root, 'plugin.jira.settings.yml'), 'site: https://x.atlassian.net\napi_token: kept-on-this-machine\n');
+    fs.appendFileSync(cfg(root, 'settings.yml'), '\nprobe_parent: ""\nprobe_block:\n  a: 1\n');
+    const brandBefore = load(root, 'settings.yml').brand;
+    const f = write(root, 't.yml', {
+      template: 1, name: 'Edges',
+      plugins: { settings: { jira: { api_token: 'CHANGE_ME', site: 'https://y.atlassian.net' } } },
+      settings: { 'settings.yml': { probe_parent: { child: 'v' }, probe_block: 'flat' } },
+    });
+    let r = plugins(root, '--template', f);
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    const jira = load(root, 'plugin.jira.settings.yml');
+    assert.strictEqual(jira.api_token, 'kept-on-this-machine', 'a placeholder does not replace a real secret');
+    assert.strictEqual(jira.site, 'https://y.atlassian.net');
+    const s = load(root, 'settings.yml'); // parses: no key named twice
+    assert.deepStrictEqual(s.probe_parent, { child: 'v' });
+    assert.strictEqual(s.probe_block, 'flat');
+    assert.deepStrictEqual(s.brand, brandBefore, 'no brand: section leaves the brand as it is');
+    assert.match(r.stdout, /Checked again: Nothing to change/);
+    r = plugins(root, '--template', f);
+    assert.match(r.stdout, /Applied before: nothing changed/);
+
+    // A settings file named as a picture is refused, so it is never served at /brand/.
+    const leak = write(root, 'core/config/leak.yml', { template: 1, name: 'Leak', assets: { 'brand/x.png': 'plugin.jira.settings.yml' } });
+    r = plugins(root, '--template', leak);
+    assert.notStrictEqual(r.status, 0);
+    assert.match(r.stdout, /is not a PNG picture/);
+    assert.ok(!fs.existsSync(cfg(root, 'brand/x.png')));
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});

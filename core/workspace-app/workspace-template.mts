@@ -188,7 +188,8 @@ export function pluginSettingsFile(name: string): string {
 
 /** The leaves of a tree as writes: a per-language text, a list and a scalar are each one value. */
 function leaves(file: string, tree: unknown, at: string[] = []): ValueWrite[] {
-  if (isMap(tree) && !isPerLanguageText(tree) && Object.keys(tree).length) {
+  if (isMap(tree) && !isPerLanguageText(tree)) {
+    // An empty map sets nothing: a template without a brand: section leaves the brand as it is.
     return Object.entries(tree).flatMap(([k, v]) => leaves(file, v, [...at, k]));
   }
   return at.length ? [{ kind: 'value', file, path: at, value: tree }] : [];
@@ -300,6 +301,9 @@ export function changesOf(doc: Tree): Change[] {
       continue;
     }
     const from = at(now, w.path);
+    // A secret key passes check() only with a placeholder: it may fill an empty key, never replace a real value.
+    // A theme's tokens are colours, not credentials.
+    if (!w.file.startsWith('theme.') && settingsFile.isSecretKey(w.path[w.path.length - 1], w.path.join('.')) && !same(from, '')) continue;
     if (!now || !same(from, w.value)) out.push({ file: w.file, key: w.path.join('.'), from, to: w.value, create: !now, write: w });
   }
   return out;
@@ -312,7 +316,16 @@ export function changesOf(doc: Tree): Change[] {
 const MAX_ASSET = 2 * 1024 * 1024;
 
 /** The bytes of one asset: a file next to the template, or an https address. An SVG is sanitized (no script). */
-async function assetBytes(from: string, base: string): Promise<Buffer> {
+function pictureKind(buf: Buffer): string {
+  if (buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png';
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
+  if (buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP') return 'webp';
+  if (buf.length >= 4 && buf.readUInt32BE(0) === 0x00000100) return 'ico';
+  if (/^(\uFEFF)?\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE[^>]*>\s*)?<svg[\s>]/i.test(buf.toString('utf8', 0, 4096))) return 'svg';
+  return '';
+}
+
+async function assetBytes(to: string, from: string, base: string): Promise<Buffer> {
   let buf: Buffer;
   if (/^https:\/\//.test(from)) {
     const r = await fetch(from, { signal: AbortSignal.timeout(30000) });
@@ -324,7 +337,11 @@ async function assetBytes(from: string, base: string): Promise<Buffer> {
     buf = fs.readFileSync(file);
   }
   if (buf.length > MAX_ASSET) throw new Error(`${from} is larger than 2 MB`);
-  if (/\.svg$/i.test(from) || /^\s*(<\?xml|<svg)/.test(buf.toString('utf8', 0, 200))) {
+  const kind = pictureKind(buf);
+  const want = (to.match(/\.([a-z]+)$/i) || ['', ''])[1].toLowerCase().replace('jpeg', 'jpg');
+  // Only a picture is copied, and only as what it is: a settings file is never served as /brand/x.png.
+  if (!kind || kind !== want) throw new Error(`${from} is not a ${want.toUpperCase()} picture`);
+  if (kind === 'svg') {
     const { sanitizeSvg } = await import('./images-svg-sanitize.mts');
     const clean = sanitizeSvg(buf.toString('utf8')).svg;
     if (!clean) throw new Error(`${from} is not an SVG drawing`);
@@ -341,7 +358,7 @@ export async function assetChangesOf(doc: Tree, base: string): Promise<{ changes
   const errors: string[] = [];
   for (const [to, from] of Object.entries(isMap(doc.assets) ? doc.assets : {}) as [string, string][]) {
     try {
-      const bytes = await assetBytes(from, base);
+      const bytes = await assetBytes(to, from, base);
       const dest = path.join(CONFIG_DIR, to);
       const now = fs.existsSync(dest) ? fs.readFileSync(dest) : null;
       if (!now || !now.equals(bytes)) changes.push({ to, from, bytes, create: !now });
@@ -454,6 +471,12 @@ function writeValue(w: ValueWrite): void {
   const now = at(readTree(w.file), w.path);
   // A block (a map or a list under the key) that is to become something else goes first, with its lines.
   const blockNow = isMap(now) || Array.isArray(now);
+  // A key that holds a scalar (or a list) and is to hold a map: its line goes, or the file would name it twice.
+  const tree = readTree(w.file);
+  for (let i = 1; i < w.path.length; i += 1) {
+    const up = at(tree, w.path.slice(0, i));
+    if (up !== undefined && !isMap(up)) { settingsFile.removeSettingsKey(w.file, w.path.slice(0, i).join('.')); break; }
+  }
   if (scalarList(w.value) && (Array.isArray(now) || now === undefined || now === null)) {
     settingsFile.upsertSettingsList(w.file, dotted, w.value.map(String));
     return;

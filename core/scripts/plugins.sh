@@ -538,10 +538,11 @@ case "${verb}" in
       [ "${#words[@]}" -gt 0 ] || continue ;
       echo "→ ai-items.sh ${words[*]}" ;
       bash "${WORKSPACE_SCRIPTS}/ai-items.sh" "${words[@]}" 2>&1 | sed 's/^/    /' ;
+      [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "Stopped at ai-items.sh ${words[*]}: what came before it stays; run the template again once that is fixed." ; exit 1 ; } ;
       changed=1 ;
     done < <(tpl ai-steps "${file}") ;
     if [ -n "${changed}" ] ; then
-      echo "Applied: $(tpl plan "${file}" | tail -1)" ;
+      echo "Applied. Checked again: $(tpl plan "${file}" | tail -1)" ;
       restart_app ;
     else
       echo "Applied before: nothing changed." ;
