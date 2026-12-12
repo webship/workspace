@@ -92,7 +92,16 @@
         ["daisyui", "daisyUI", "A demo site of every daisyUI component that moves, on 5 or 4, on DDEV, Docker Compose, Podman or Kubernetes"],
         ["paperless-ngx", "Paperless-ngx", "A builder for Paperless-ngx, the document archive: its own SQLite or the project's PostgreSQL, with Redis"],
         ["umami", "Umami", "A builder for Umami, privacy-friendly web analytics, with PostgreSQL: no default password, no outside request"],
-        ["metabase", "Metabase", "A builder for Metabase, business intelligence, with PostgreSQL and a made-up sample database"]
+        ["metabase", "Metabase", "A builder for Metabase, business intelligence, with PostgreSQL and a made-up sample database"],
+        ["cakephp", "CakePHP", "A builder for CakePHP apps, with the CMS tutorial and the cake tool"],
+        ["shopware", "Shopware", "A builder for Shopware Community Edition shops"],
+        ["statamic", "Statamic", "A builder for Statamic sites (Solo edition) on Laravel"],
+        ["laravel-rust", "Laravel Rust", "A builder for apps on the Rust edition of Laravel (beta)"],
+        ["umbraco", "Umbraco", "A builder for Umbraco sites with the official starter kit"],
+        ["matomo", "Matomo", "A builder for Matomo web analytics sites"],
+        ["hugo", "Hugo", "A builder for Hugo static sites"],
+        ["dokuwiki", "DokuWiki", "A builder for DokuWiki wikis, no database"],
+        ["activepieces", "Activepieces", "A builder for Activepieces automation (Community Edition)"]
       ]
     },
     {
