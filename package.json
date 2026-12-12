@@ -3,6 +3,10 @@
   "version": "1.0.70",
   "description": "Webship Workspace: a container-based development workspace with a web dashboard. The core ships empty; workspace folders, hosting providers, git forges, container runtimes and features are @webship.co/workspace-<name> plugins you add one at a time.",
   "license": "GPL-2.0-or-later",
+  "funding": {
+    "type": "individual",
+    "url": "https://webship.co/sponsor"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/webship/workspace.git"

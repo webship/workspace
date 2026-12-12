@@ -72,6 +72,10 @@ An npm package `@webship.co/workspace-<name>` (repository `github.com/webship/wo
 - [Releases](core/docs/releases.md) — versions, npm, and how changes land (issues and pull requests).
 - [The plugin contract](core/workspace-app/PLUGINS.md) — the manifest and the api, for plugin authors.
 
+## Sponsor
+
+Webship-js, its step packs, Webship Workspace and its plugins are free and open source. If they help your team, please [sponsor Webship](https://webship.co/sponsor). Sponsorship keeps them working with every new release of the platforms they test.
+
 ## License
 
 GPL-2.0-or-later. Made by [Webship](https://webship.co).
