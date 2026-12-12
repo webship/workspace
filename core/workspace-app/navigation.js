@@ -95,12 +95,18 @@ function scopeFor(context) {
 
 const EMPTY = { hidden: [], groups: [], order: {}, topbar: emptyTopbar(), show: {}, items: [] };
 
+// What a workspace ships (navigation.defaults.yml, written by a workspace template, #1122) under what was saved here.
+const defaultsLayer = require('./layout-defaults.mts');
+const defaultsFile = () => defaultsLayer.defaultsOf(layoutFile());
+
 function readYaml() {
+  let saved = {};
   try {
-    return yaml.load(fs.readFileSync(layoutFile(), 'utf8')) || {};
+    saved = yaml.load(fs.readFileSync(layoutFile(), 'utf8')) || {};
   } catch (_) {
-    return {};
+    saved = {};
   }
+  return defaultsLayer.layered(defaultsLayer.readMap(defaultsFile()), saved);
 }
 
 /** One scope's settings, with every key present so callers never test for undefined. */
@@ -122,7 +128,7 @@ function scopeLayout(raw, scope) {
   };
 }
 
-let memo = { at: 0, mtime: 0, raw: null };
+let memo = { at: 0, mtime: 0, dmtime: 0, raw: null };
 
 function loadLayout() {
   const now = Date.now();
@@ -130,8 +136,9 @@ function loadLayout() {
   try { mtime = fs.statSync(layoutFile()).mtimeMs; } catch (_) { mtime = 0; }
   // Re-read when the file moved, and at most every 2s otherwise: this is on the critical path of every
   // page, and workspaces.js memoises its own config the same way.
-  if (!memo.raw || mtime !== memo.mtime || now - memo.at > 2000) {
-    memo = { at: now, mtime, raw: readYaml() };
+  const dmtime = defaultsLayer.mtimeOf(defaultsFile());
+  if (!memo.raw || mtime !== memo.mtime || dmtime !== memo.dmtime || now - memo.at > 2000) {
+    memo = { at: now, mtime, dmtime, raw: readYaml() };
   }
   return { raw: memo.raw, mtime: memo.mtime };
 }
@@ -353,7 +360,7 @@ function saveLayout(raw) {
     + yaml.dump(raw, { lineWidth: 100 });
   fs.mkdirSync(path.dirname(layoutFile()), { recursive: true });
   fs.writeFileSync(layoutFile(), body);
-  memo = { at: 0, mtime: 0, raw: null };
+  memo = { at: 0, mtime: 0, dmtime: 0, raw: null };
   return fs.statSync(layoutFile()).mtimeMs;
 }
 

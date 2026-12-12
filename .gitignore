@@ -77,6 +77,15 @@ core/workspace-app/.cache/
 # this machine's storage.second. Machine paths, never committed.
 core/workspace-app/.ddev/docker-compose.second-storage.yaml
 
+# What a workspace template wrote (#1122): this workspace's, never the core's.
+/core/config/template.applied.yml
+/core/config/template.pending.yml
+/core/config/navigation.defaults.yml
+/core/config/row-actions.defaults.yml
+/core/config/build-order.defaults.yml
+/core/config/settings.labels.local.yml
+/core/config/brand/
+
 # plugins — managed by core/scripts/plugins.sh; do not edit between the markers
 /core/config/plugin.jira.settings.yml
 /core/config/plugin.upsun.settings.yml

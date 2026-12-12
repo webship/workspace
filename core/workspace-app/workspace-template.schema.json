@@ -1,0 +1,519 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/webship/workspace/blob/1.0.x/core/workspace-app/workspace-template.schema.json",
+  "title": "Webship Workspace template",
+  "description": "One YAML file that builds a whole workspace from the core and its plugins: a bundle of ordinary settings, applied with `bash core/scripts/plugins.sh --template <file>`. See core/workspace-app/TEMPLATES.md.",
+  "type": "object",
+  "required": [
+    "template",
+    "name"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "template": {
+      "description": "The version of this format. 1.",
+      "const": 1
+    },
+    "name": {
+      "description": "The template's own name, e.g. Acme Workspace.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "version": {
+      "description": "The template's own version, recorded with what was applied.",
+      "type": "string",
+      "maxLength": 40
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "brand": {
+      "description": "settings.yml brand: (per language), and brand-tokens.json.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "short_name": {
+          "$ref": "#/$defs/text"
+        },
+        "tagline": {
+          "$ref": "#/$defs/text"
+        },
+        "footer": {
+          "$ref": "#/$defs/text"
+        },
+        "logo": {
+          "$ref": "#/$defs/publicFile"
+        },
+        "logo_dark": {
+          "$ref": "#/$defs/publicFile"
+        },
+        "favicon": {
+          "$ref": "#/$defs/publicFile"
+        },
+        "links": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "help": {
+              "$ref": "#/$defs/link"
+            },
+            "docs": {
+              "$ref": "#/$defs/link"
+            }
+          }
+        },
+        "tokens": {
+          "description": "brand-tokens.json tokens: colour name to value.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "fonts": {
+          "description": "brand-tokens.json fonts.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 120
+          }
+        }
+      }
+    },
+    "assets": {
+      "description": "Brand files (a logo, a favicon) copied into core/config/brand/, served at /brand/<file>: a path next to the template, or an https address. brand.logo: brand/<file> uses one.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^brand/[A-Za-z0-9][A-Za-z0-9._-]*\\.(svg|png|ico|jpg|jpeg|webp)$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^(https://[^\\s]+|[A-Za-z0-9._][A-Za-z0-9._/-]*)$"
+      }
+    },
+    "languages": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "default": {
+          "description": "settings.yml language: en-US, ar-JO, …",
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+        },
+        "enabled": {
+          "description": "settings.yml languages: the dashboard languages offered in the toolbar. Empty offers every one.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}$"
+          }
+        }
+      }
+    },
+    "plugins": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "require": {
+          "description": "npm specs, as plugins.sh --require takes them.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9@./~][A-Za-z0-9@:/._#+~^*-]*$"
+          }
+        },
+        "activate": {
+          "description": "Plugin names to activate.",
+          "$ref": "#/$defs/names"
+        },
+        "install": {
+          "description": "Plugin names to install. Absent: every activated one.",
+          "$ref": "#/$defs/names"
+        },
+        "settings": {
+          "description": "Each plugin's own settings file (plugin.<name>.settings.yml or its manifest's), merged.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "additionalProperties": {
+            "type": "object"
+          }
+        },
+        "workspaces": {
+          "description": "settings.yml plugins.<name>.workspaces: the folders a plugin's feature shows in.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/key"
+            }
+          }
+        }
+      }
+    },
+    "workspaces": {
+      "description": "The folders, in the order of the home page cards. The list replaces settings.yml workspaces:.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "$ref": "#/$defs/key"
+          },
+          "label": {
+            "$ref": "#/$defs/text"
+          },
+          "subtitle": {
+            "$ref": "#/$defs/text"
+          },
+          "noun": {
+            "$ref": "#/$defs/text"
+          },
+          "plural": {
+            "$ref": "#/$defs/text"
+          },
+          "icon": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+(:[a-z0-9-]+)?$"
+          },
+          "kind": {
+            "enum": [
+              "sites",
+              "projects",
+              "code",
+              "files",
+              "media",
+              "ai-items"
+            ]
+          },
+          "settings": {
+            "description": "Any other key of workspace.<key>.settings.yml.",
+            "type": "object"
+          }
+        }
+      }
+    },
+    "ui": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "navigation": {
+          "description": "navigation.defaults.yml: the sidebar and the top bar (the toolbar buttons). Same shape as navigation.yml.",
+          "$ref": "#/$defs/layout"
+        },
+        "buttons": {
+          "description": "row-actions.defaults.yml: the rows of buttons on a project row, their menus and the row actions. Same shape as row-actions.yml.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "hidden": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "show": {
+              "type": "object"
+            },
+            "menus": {
+              "type": "object"
+            },
+            "custom": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "command_order": {
+          "description": "build-order.defaults.yml: what each workspace offers first. Same shape as build-order.yml.",
+          "$ref": "#/$defs/layout"
+        }
+      }
+    },
+    "labels": {
+      "description": "settings.labels.local.yml: how a setting is labelled and explained, over settings.labels.yml.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "$ref": "#/$defs/text"
+          },
+          "info": {
+            "$ref": "#/$defs/text"
+          }
+        }
+      }
+    },
+    "themes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "default": {
+          "description": "style.yml theme.",
+          "$ref": "#/$defs/key"
+        },
+        "mode": {
+          "enum": [
+            "light",
+            "dark",
+            "system"
+          ]
+        },
+        "tokens": {
+          "description": "theme.<name>.yml tokens:, per theme.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number"
+              ]
+            }
+          }
+        },
+        "dark": {
+          "description": "theme.<name>.yml dark:, per theme.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "style": {
+      "description": "style.yml.",
+      "type": "object"
+    },
+    "norms": {
+      "description": "norms.yml: norms, safeguards, canvas_required_sections.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "trackers": {
+      "description": "A tracker plugin's settings (jira, github, gitlab, …): the same as plugins.settings.<name>.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "type": "object"
+      }
+    },
+    "ai": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "assistant": {
+          "description": "settings.yml assistant:.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/text"
+            },
+            "greeting": {
+              "$ref": "#/$defs/text"
+            },
+            "placeholder": {
+              "$ref": "#/$defs/text"
+            },
+            "suggestions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "avatar": {
+              "type": "string"
+            },
+            "avatars": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "agent": {
+              "type": "string"
+            }
+          }
+        },
+        "sources": {
+          "description": "Repositories AI items come from (ai-items.sh <kind> source-add).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "source"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "$ref": "#/$defs/aiKind"
+              },
+              "source": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9@:/._#+~-]*$"
+              },
+              "as": {
+                "$ref": "#/$defs/key"
+              },
+              "ref": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._/-]+$"
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._/-]+$"
+              }
+            }
+          }
+        },
+        "install": {
+          "description": "AI items to install into an AI CLI (ai-items.sh <kind> install <name> --cli <cli>).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "name"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "ai-agents",
+                  "ai-skills",
+                  "ai-commands"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+              },
+              "cli": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]+$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "settings": {
+      "description": "Any other setting, by file: settings.yml, style.yml, workspace.<key>.settings.yml, plugin.<name>.settings.yml, theme.<name>.yml.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^(settings\\.yml|style\\.yml|workspace\\.[a-z0-9_-]+\\.settings\\.yml|plugin\\.[a-z0-9_-]+\\.settings\\.yml|theme\\.[a-z0-9_-]+\\.yml)$"
+      },
+      "additionalProperties": {
+        "type": "object"
+      }
+    }
+  },
+  "$defs": {
+    "text": {
+      "description": "One string, or one per language with English required: { en: …, ar: … }.",
+      "oneOf": [
+        {
+          "type": "string",
+          "maxLength": 500
+        },
+        {
+          "type": "object",
+          "required": [
+            "en"
+          ],
+          "propertyNames": {
+            "pattern": "^[a-z]{2,3}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      ]
+    },
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$"
+    },
+    "names": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]*$"
+      }
+    },
+    "aiKind": {
+      "enum": [
+        "ai-agents",
+        "ai-skills",
+        "ai-commands",
+        "ai-prompts",
+        "cmd"
+      ]
+    },
+    "publicFile": {
+      "description": "A file under core/workspace-app/public.",
+      "type": "string",
+      "pattern": "^([A-Za-z0-9][A-Za-z0-9._/-]*)?$"
+    },
+    "link": {
+      "type": "string",
+      "pattern": "^(|/[^/\\s][^\\s]*|/|https?://[^\\s]+)$"
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "global": {
+          "type": "object"
+        },
+        "workspaces": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

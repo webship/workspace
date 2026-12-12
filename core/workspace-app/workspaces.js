@@ -116,7 +116,9 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 function imageSize(file) {
   const square = { width: 400, height: 400 };
   let b;
-  try { b = fs.readFileSync(path.join(PUBLIC_DIR, String(file))); } catch (_) { return square; }
+  // A workspace's own brand file (core/config/brand/, served at /brand/: a workspace template's, #1122) before the shipped one.
+  const own = /^brand\/[A-Za-z0-9][A-Za-z0-9._-]*$/.test(String(file)) ? path.join(CONFIG_DIR, String(file)) : '';
+  try { b = fs.readFileSync(own && fs.existsSync(own) ? own : path.join(PUBLIC_DIR, String(file))); } catch (_) { return square; }
   if (b.length > 24 && b.toString('latin1', 1, 4) === 'PNG') {
     return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
   }

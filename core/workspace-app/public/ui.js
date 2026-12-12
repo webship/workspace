@@ -2147,7 +2147,7 @@ document.addEventListener('click', (e) => {
     if (!root || root.getElementById('ws-chat-chrome')) return;
     const st = document.createElement('style');
     st.id = 'ws-chat-chrome';
-    st.textContent = '.deep-chat-intro { display: none !important; }'
+    st.textContent = (cfg.greeting ? '' : '.deep-chat-intro { display: none !important; }')
       + (cfg.placeholder ? '' : '\n#text-input:empty::before { content: "" !important; }')
       + '\n:host([data-assistant-mic="off"]) #microphone-button { display: none !important; }';
     root.appendChild(st);
@@ -2168,7 +2168,8 @@ document.addEventListener('click', (e) => {
   // documentation for whoever is building a chat, not for whoever is using this one. An empty
   // introMessage is what keeps that out without putting anything of ours in its place; the bubble
   // it still draws around that emptiness is hidden by `chatChrome` above.
-  el.introMessage = { html: '<span></span>' };
+  // A workspace that wants one says so (settings.yml assistant.greeting, #1122): its words, as text.
+  el.introMessage = cfg.greeting ? { text: String(cfg.greeting) } : { html: '<span></span>' };
 
 
   // A build is minutes of work, so the component must not give up on the request.
@@ -3337,3 +3338,22 @@ const focusWsDeleteStep = () => {
 };
 document.body.addEventListener('htmx:after:swap', focusWsDeleteStep);
 document.addEventListener('hidden', (e) => { if (e.target && (e.target           ).id === 'confirm-modal') setTimeout(focusWsDeleteStep, 0); }, true);
+/* ---------------- Settings → Templates: a template from a file ---------------- */
+//
+// The file is read in the browser and put into the text area, so what is previewed and applied is what
+// the person can see and change first. Nothing is uploaded until they press Preview or Apply (#1122).
+(function () {
+  document.body.addEventListener('change', (e) => {
+    const input = e.target                           ;
+    if (!input || !input.matches || !input.matches('input[type=file][data-template-file]') || !input.files || !input.files[0]) return;
+    const area = document.querySelector                     (input.dataset.templateFile || '');
+    const file = input.files[0];
+    if (!area) return;
+    if (file.size > 512 * 1024) { area.value = ''; area.setAttribute('aria-invalid', 'true'); return; }
+    file.text().then((text) => {
+      area.value = text;
+      area.removeAttribute('aria-invalid');
+      area.focus();
+    });
+  });
+})();
