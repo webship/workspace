@@ -83,10 +83,21 @@ export function uiLanguageOf(settingsLanguage: unknown): string {
   return isUiLanguage(primary) ? primary : DEFAULT_LANGUAGE;
 }
 
-/** The language of one request: the person's own choice (the cookie) when it is one there is a catalog for, else the Workspace's. */
-export function languageFor(cookieHeader: unknown, settingsLanguage: unknown): string {
+/**
+ * The languages a person may choose from the toolbar: settings.yml `languages:` (#1122), the codes a workspace
+ * offers, else every one there is a catalog for. The Workspace's own language is always among them.
+ */
+export function offeredLanguages(enabled: unknown, settingsLanguage: unknown = ''): readonly UiLanguage[] {
+  const codes = (Array.isArray(enabled) ? enabled : []).map((c) => String(c).trim().toLowerCase());
+  if (!codes.length) return UI_LANGUAGES;
+  const own = uiLanguageOf(settingsLanguage);
+  return UI_LANGUAGES.filter((l) => codes.includes(l.code) || l.code === own);
+}
+
+/** The language of one request: the person's own choice (the cookie) when it is one there is a catalog for and the Workspace offers, else the Workspace's. */
+export function languageFor(cookieHeader: unknown, settingsLanguage: unknown, enabled: unknown = null): string {
   const own = readCookie(cookieHeader, LANG_COOKIE);
-  return isUiLanguage(own) ? own : uiLanguageOf(settingsLanguage);
+  return isUiLanguage(own) && offeredLanguages(enabled, settingsLanguage).some((l) => l.code === own) ? own : uiLanguageOf(settingsLanguage);
 }
 
 /** The person's own choice, '' when they follow the Workspace. */

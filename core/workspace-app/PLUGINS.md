@@ -234,6 +234,14 @@ Restart the app (`docker exec ddev-workspace-web supervisorctl restart webextrad
 changes — plugins are read once at startup. A plugin that fails to load is reported on the
 console and skipped; it cannot take the dashboard down.
 
+### Many at once: a workspace template
+
+A workspace template turns on a whole set of plugins and sets each one's settings in one file:
+`plugins.require`, `plugins.activate`, `plugins.install` and `plugins.settings.<name>` (written into the
+plugin's own settings file, above). `bash core/scripts/plugins.sh --template <file>` runs the same four steps
+for each plugin that is not at them yet. A plugin needs nothing for this: every key of its settings file can be
+set from a template. See [TEMPLATES.md](TEMPLATES.md).
+
 ## Write one
 
 ```js

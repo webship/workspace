@@ -203,13 +203,15 @@ function commandPhrase(value: unknown, word: string): string {
  * global has set, because "say nothing" is how it inherits. Set the placeholder per workspace
  * instead of globally if one of them needs to be silent.
  */
-export function assistantIdentity(settings: SpeechSettingsFile | null = {}, wsSettings: SpeechSettingsFile | null = null): { name: string; placeholder: string } {
+export function assistantIdentity(settings: SpeechSettingsFile | null = {}, wsSettings: SpeechSettingsFile | null = null): { name: string; placeholder: string; greeting: string } {
   const global: Record<string, unknown> = (settings && settings.assistant) || {};
   const own: Record<string, unknown> = (wsSettings && wsSettings.assistant) || {};
   const level = (key: string): string => optional(own[key]) || optional(global[key]);
   return {
     name: level('name') || DEFAULTS.name,
     placeholder: level('placeholder') || DEFAULTS.placeholder,
+    // The panel's opening message (#1122). None by default: the panel's header already says what it is.
+    greeting: level('greeting'),
   };
 }
 

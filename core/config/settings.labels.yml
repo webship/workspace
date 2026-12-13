@@ -94,6 +94,12 @@ assistant.name:
     workspace's page alone. `default` there means "whatever settings.yml says", so a rename in one
     place still reaches every page.
   languages: true
+assistant.greeting:
+  label: The assistant's opening message
+  info: >-
+    The first message in the panel, before anything is asked. Ships empty: the panel's header already
+    says what it is. A workspace template sets it for a company workspace.
+  languages: true
 assistant.placeholder:
   label: What the box says when it is empty
   info: >-
@@ -287,6 +293,11 @@ git.github.username:
 hub_domain:
   label: Base domain
   info: Base domain for the dashboard and every project URL derived from it.
+languages:
+  label: Languages offered
+  info: >-
+    The dashboard languages a person may choose from the toolbar (en, ar). Empty offers every one there
+    are strings for; the default language is always offered.
 language:
   label: Default language
   info: >-

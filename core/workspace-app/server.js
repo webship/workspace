@@ -480,9 +480,21 @@ function listItems(key, sub) {
 // heuristically, so an edit only appeared after a manual hard reload — a CSS fix that
 // was live on disk and correct in the response measured as still-broken in the page.
 // The mtime changes exactly when the file does, so the URL is stable until it is not.
+// A workspace's own brand files (a logo, a favicon) live in core/config/brand/ and are served at /brand/<file>
+// (#1122): the workspace's, like its settings, so an update of the dashboard never replaces them.
+const BRAND_DIR = path.join(CONFIG_DIR, 'brand');
+const publicFile = (pathname) => {
+  const rel = path.normalize(String(pathname).replace(/^\/+/, '')).replace(/^([.][.][/\\])+/, '');
+  if (rel.startsWith(`brand${path.sep}`)) {
+    const own = path.join(BRAND_DIR, rel.slice('brand/'.length));
+    if (own.startsWith(BRAND_DIR + path.sep) && fs.existsSync(own)) return { file: own, base: BRAND_DIR };
+  }
+  return { file: path.join(PUBLIC_DIR, rel), base: PUBLIC_DIR };
+};
+
 function assetUrl(file) {
   try {
-    return `${file}?v=${Math.floor(fs.statSync(path.join(__dirname, 'public', file.replace(/^\//, ''))).mtimeMs)}`;
+    return `${file}?v=${Math.floor(fs.statSync(publicFile(file).file).mtimeMs)}`;
   } catch (_) {
     return file;   // missing file is the file server's problem to report, not this one's
   }
@@ -1168,7 +1180,7 @@ function languageMenuHtml() {
             <ul class="uk-nav uk-dropdown-nav">
               <li class="uk-nav-header">${esc(i18n.t('Language'))}</li>
               ${item('', `${esc(i18n.t('Follow the Workspace'))} <span class="uk-text-meta" translate="no">· ${esc(i18n.nativeName(workspaceLang))}</span>`, !own)}
-              ${i18n.UI_LANGUAGES.map((l) => item(l.code, `<span translate="no" lang="${l.code}" dir="${l.dir}">${esc(l.native)}</span>`, own === l.code)).join('')}
+              ${i18n.offeredLanguages(loadSettings().languages, loadSettings().language).map((l) => item(l.code, `<span translate="no" lang="${l.code}" dir="${l.dir}">${esc(l.native)}</span>`, own === l.code)).join('')}
             </ul>
           </div>
         </div>`;
@@ -1536,10 +1548,17 @@ const { panelConfig, assistantIdentity, LANGUAGES, assistantSettings: speechAssi
 let _labels = { at: 0, data: {}, base: {} };
 function fieldMeta({ baseOnly = false } = {}) {
   const file = path.join(CONFIG_DIR, 'settings.labels.yml');
+  // A workspace's own labels over the shipped ones (a workspace template writes them, #1122): an update of the
+  // core replaces settings.labels.yml, never this one.
+  const local = path.join(CONFIG_DIR, 'settings.labels.local.yml');
   try {
-    const stamp = fs.statSync(file).mtimeMs;
+    let localStamp = 0;
+    try { localStamp = fs.statSync(local).mtimeMs; } catch (_) { localStamp = 0; }
+    const stamp = fs.statSync(file).mtimeMs + localStamp / 1e3;
     if (stamp !== _labels.at) {
-      const base = yamlLoad(fs.readFileSync(file, 'utf8')) || {};
+      let own = {};
+      try { own = localStamp ? i18n.flattenLanguages(yamlLoad(fs.readFileSync(local, 'utf8')) || {}, 'settings.labels.local.yml') : {}; } catch (_) { own = {}; }
+      const base = { ...(yamlLoad(fs.readFileSync(file, 'utf8')) || {}), ...(own && typeof own === 'object' && !Array.isArray(own) ? own : {}) };
       // The plugins' labels under the file's, for the files no plugin owns (settings.yml, a workspace's).
       _labels = { at: stamp, data: { ...pluginLabels(), ...base }, base };
     }
@@ -1655,7 +1674,8 @@ function assistantSettings(context) {
   });
   // In the language the page is drawn in (i18n.mts): a suggestion is a prompt the person sends, and the
   // assistant answers in the language it is asked in. One the catalog has no words for stays as written.
-  return { ...panelConfig(settings), ...assistantIdentityFor(context), suggestions: suggestions.map((s) => i18n.t(s)) };
+  const identity = assistantIdentityFor(context);
+  return { ...panelConfig(settings), ...identity, greeting: identity.greeting ? i18n.t(identity.greeting) : '', suggestions: suggestions.map((s) => i18n.t(s)) };
 }
 
 // The assistant's avatar (assistant.avatar in settings.yml): a robot button in the panel's header shows
@@ -2917,6 +2937,7 @@ function settingsTabGroups(wanted = '') {
       { id: 'command-order', label: 'Command order', icon: 'tabler:sort-ascending-letters', url: '/settings/command-order?fragment=1', hint: 'What each workspace offers first: its builders, then its tools' },
       { id: 'styles', label: 'Styles', icon: 'tabler:palette', url: '/settings/styles?fragment=1', hint: 'Every style on this machine, shown in its own colours and its own type' },
       { id: 'plugins', label: 'Add a plugin', icon: 'tabler:plus', url: '/settings/plugins?fragment=1', hint: 'Require a package, or choose one from the catalogue by family' },
+      { id: 'templates', label: 'Templates', icon: 'tabler:template', url: '/settings/templates?fragment=1', hint: 'A whole workspace from one YAML file: preview, apply, export' },
     ] },
     ...data.groups.map((g) => ({ id: `family-${g.id}`, label: g.label, tabs: g.plugins.map((p) => ({
       id: `plugin-${p.name}`, label: p.label || p.manifest.label || p.name, icon: g.icon, url: `/settings/plugin/${encodeURIComponent(p.name)}?fragment=1`,
@@ -2955,8 +2976,10 @@ async function settingsPage(section, state, options = {}) {
   const isPlugins = section === 'plugins';
   // One plugin's own page: the caller has drawn it (it reads a settings form, which is async).
   const isPlugin = section === 'plugin';
-  const current = isScreens || isNavigation || isButtons || isBuildOrder || isStyles || isPlugins || isPlugin ? '' : (files.includes(section) ? section : '');
-  const isIndex = !isScreens && !isNavigation && !isButtons && !isBuildOrder && !isStyles && !isPlugins && !isPlugin && !current;
+  // Workspace templates (#1122): a whole workspace from one YAML file.
+  const isTemplates = section === 'templates';
+  const current = isScreens || isNavigation || isButtons || isBuildOrder || isStyles || isPlugins || isPlugin || isTemplates ? '' : (files.includes(section) ? section : '');
+  const isIndex = !isScreens && !isNavigation && !isButtons && !isBuildOrder && !isStyles && !isPlugins && !isPlugin && !isTemplates && !current;
 
   const workspaceKey = (f) => (f.match(/^workspace\.(.+)\.settings\.yml$/) || [])[1] || '';
   const meta = loadWorkspaces();
@@ -2965,7 +2988,7 @@ async function settingsPage(section, state, options = {}) {
   const index = isIndex ? require('./settings-home.mts').homeHtml({ ...settingsHomeData(), compact: !!options.fragment }) : '';
 
   // A chosen one gets the width to itself: the way back is a line, not the whole list again.
-  const chosenName = isPlugin ? options.pluginName : isPlugins ? 'Plugins' : isStyles ? 'Styles'
+  const chosenName = isPlugin ? options.pluginName : isPlugins ? 'Plugins' : isStyles ? 'Styles' : isTemplates ? 'Templates'
     : isNavigation ? 'Navigation'
     : isBuildOrder ? 'Command order'
       : isButtons ? 'Buttons'
@@ -2992,6 +3015,7 @@ async function settingsPage(section, state, options = {}) {
     : isIndex
       ? index
       : `${options.fragment ? '' : back}${isPlugin ? options.pluginHtml : isPlugins ? require('./plugins-page').pluginsPageHtml() : isStyles ? stylesPageHtml({ heading: options.fragment ? 'h3' : 'h2' })
+        : isTemplates ? require('./templates-page.mts').pageHtml(options.fragment ? 'h3' : 'h2')
         : isNavigation ? navPage.navEditorHtml(options.scope || 'global')
         : isBuildOrder ? buildOrderPage.editorHtml(options.scope || 'global')
           : isButtons ? (await learnCoreMenus(), rowLayout.rowActionsEditorHtml())
@@ -3013,6 +3037,8 @@ async function settingsPage(section, state, options = {}) {
             ? 'A plugin: its state, what it needs, its settings and what it ships'
           : isPlugins
             ? 'Add a plugin: require it here, then turn it on from its own page'
+          : isTemplates
+            ? 'A whole workspace from one YAML file: the core, its plugins and their settings'
           : isStyles
             ? 'Every style on this machine, shown in its own colours and its own type'
             : isIndex ? 'The base, and the plugins added to it'
@@ -5044,6 +5070,7 @@ const ACTIONS = {
   ...require('./actions/step-packs'),
   ...require('./actions/checks'),
   ...require('./actions/plugins'),
+  ...require('./actions/templates'),
   ...require('./actions/ai-items'),
   ...require('./actions/ai-anycli'),
   ...require('./actions/screens'),
@@ -5108,7 +5135,7 @@ function logRejected(pathname, form, workspace, status, html) {
 }
 
 /** Actions that belong to no workspace folder, so they answer on a workspace that has none yet. */
-const DASHBOARD_ACTIONS = new Set(['/actions/plugins', '/actions/job-stop']);
+const DASHBOARD_ACTIONS = new Set(['/actions/plugins', '/actions/job-stop', '/actions/templates/preview', '/actions/templates/apply']);
 
 /**
  * Every action, answered whatever happens inside it. The area modules' actions were wrapped; the branches
@@ -6115,8 +6142,8 @@ function serveAssembledCss(res, wanted, rtl = false) {
 }
 
 function serveStatic(pathname, res, req) {
-  const file = path.join(PUBLIC_DIR, path.normalize(pathname).replace(/^([.][.][/\\])+/, ''));
-  if (!file.startsWith(PUBLIC_DIR) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return false;
+  const { file, base } = publicFile(pathname);
+  if (!file.startsWith(base) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return false;
   const st = fs.statSync(file);
 
   // These were served with a Content-Type and NOTHING else — no Cache-Control, no ETag, no
@@ -6164,7 +6191,7 @@ function serveStatic(pathname, res, req) {
 // answer handed to res.end in one piece is translated on its way out; streamed output is not.
 const server = http.createServer((req, res) => withRequest(req, () => {
   let lang = i18n.DEFAULT_LANGUAGE;
-  try { lang = i18n.languageFor(req.headers.cookie, loadSettings().language); } catch (_) { /* English */ }
+  try { const st = loadSettings(); lang = i18n.languageFor(req.headers.cookie, st.language, st.languages); } catch (_) { /* English */ }
   return i18n.withLanguage(lang, () => {
     i18n.localizeResponse(res, lang);
     return onRequest(req, res);
@@ -6516,6 +6543,15 @@ async function onRequest(req, res) {
       if (pathname === '/settings/buttons') {
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         return res.end(await settingsPage('buttons', readPageState(req), { fragment: isFragment(req) }));
+      }
+      if (pathname === '/settings/templates') {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        return res.end(await settingsPage('templates', readPageState(req), { fragment: isFragment(req) }));
+      }
+      if (pathname === '/settings/templates/export') {
+        // This workspace as a template (#1122), with no secrets in it.
+        res.writeHead(200, { 'Content-Type': 'text/yaml; charset=utf-8', 'Content-Disposition': 'attachment; filename="workspace.template.yml"', 'Cache-Control': 'no-store' });
+        return res.end(require('./workspace-template.mts').exportYaml());
       }
       if (pathname === '/settings/command-order') {
         // Per scope: every workspace, or one workspace's own order applied before it.

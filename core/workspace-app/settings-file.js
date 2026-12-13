@@ -404,12 +404,13 @@ function writeSettingsText(file, text, { yaml }) {
  * An existing key is rewritten in place, comment and all; a missing one is added directly under its
  * parent, or at the end of the file for a new top-level block.
  */
-function upsertSettingsValue(file, dotted, value) {
+function upsertSettingsValue(file, dotted, value, { raw = false } = {}) {
   const full = path.join(CONFIG_DIR, file);
   const text = fs.readFileSync(full, 'utf8');
   const row = rowsFromText(text).find((r) => r.dotted === dotted);
   const out = value === '' ? '""' : value;
-  if (row) return writeSettingsValues(file, [{ line: row.line, key: row.key, value: out }]);
+  // `raw`: the value is YAML already (a quoted string, a flow map or list: a workspace template, #1122), written as it is.
+  if (row) return writeSettingsValues(file, [{ line: row.line, key: row.key, value: out, raw }]);
 
   const parts = dotted.split('.');
   const lines = text.split('\n');
@@ -434,7 +435,7 @@ function upsertSettingsValue(file, dotted, value) {
     parentLine = found;
   }
   const add = [];
-  for (let d = depth; d < parts.length; d += 1) add.push(`${' '.repeat(d * 2)}${parts[d]}:${d === parts.length - 1 ? ` ${!/^(".*"|'.*')$/.test(out) && /[:#]|^\s|\s$|^[@`!&*%|>{}\[\]?]|^-\s|^-$/.test(out) ? JSON.stringify(out) : out}` : ''}`);
+  for (let d = depth; d < parts.length; d += 1) add.push(`${' '.repeat(d * 2)}${parts[d]}:${d === parts.length - 1 ? ` ${!raw && !/^(".*"|'.*')$/.test(out) && /[:#]|^\s|\s$|^[@`!&*%|>{}\[\]?]|^-\s|^-$/.test(out) ? JSON.stringify(out) : out}` : ''}`);
   if (parentLine >= 0) lines.splice(parentLine + 1, 0, ...add);
   else {
     while (lines.length && lines[lines.length - 1] === '') lines.pop();
@@ -530,7 +531,10 @@ function upsertSettingsList(file, dotted, items) {
     // The key exists: drop its old items (the dash lines straight after it) and write the new ones.
     const keyIndent = (lines[parentLine].match(/^\s*/) || [''])[0].length;
     let end = parentLine + 1;
-    while (end < lines.length && (/^\s*-\s/.test(lines[end]) || /^\s*-$/.test(lines[end])) && (lines[end].match(/^\s*/) || [''])[0].length >= keyIndent) end += 1;
+    const indentOf = (l) => (l.match(/^\s*/) || [''])[0].length;
+    // An item may run onto more lines (a long sentence in norms.yml): those lines, indented past its dash, go with it.
+    while (end < lines.length && (((/^\s*-\s/.test(lines[end]) || /^\s*-$/.test(lines[end])) && indentOf(lines[end]) >= keyIndent)
+      || (end > parentLine + 1 && /\S/.test(lines[end]) && !/^\s*#/.test(lines[end]) && indentOf(lines[end]) > keyIndent && !/^\s*[A-Za-z0-9_.-]+:(\s|$)/.test(lines[end].replace(/^\s*-\s+/, '')) ))) end += 1;
     lines[parentLine] = lines[parentLine].replace(/:\s*(\[\]|\{\})?\s*(#.*)?$/, ':$2').replace(/:$/, ':');
     lines.splice(parentLine + 1, end - parentLine - 1, ...items.map((v) => `${' '.repeat(keyIndent + 2)}- ${quote(v)}`));
     if (!items.length) lines[parentLine] = lines[parentLine].replace(/:\s*(#.*)?$/, ': []$1');

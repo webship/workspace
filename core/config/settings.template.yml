@@ -143,6 +143,9 @@ brand:
 # no strings yet draws it in English. Each person can choose another for their own browser from the
 # toolbar's language menu. assistant.speech_language, when set, still pins the microphone and the voice.
 language: en-US
+# The dashboard languages a person may choose from the toolbar: en, ar. Empty offers every one there are
+# strings for. The default language above is always offered.
+languages: []
 
 # Second storage: a folder on another disk that whole workspace folders can live on, each one a
 # symlink from this tree. Per machine and never synced, like contributor:. Empty means none.
@@ -177,6 +180,9 @@ assistant:
   # which is what ships: an empty field with a cursor in it already says "type here", and a prompt
   # that suggests what to ask narrows what gets asked. Overridable per workspace the same way.
   placeholder: none
+  # The panel's opening message, in each language if you like ({ en: …, ar: … }). Empty (what ships) opens
+  # the panel with nothing in it: its header already says what it is.
+  greeting: ''
   # The assistant's avatar: the one the robot icon in the panel shows first, one of `avatars`, hidden
   # (and silent) with the next click. `none` takes the icon away.
   avatar: druplicon
