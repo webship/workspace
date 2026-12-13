@@ -11,19 +11,41 @@ already reads, and that a person could have edited by hand or on the Settings sc
 template is a setting of its own.
 
 ```bash
-bash core/scripts/plugins.sh --template acme.template.yml --dry-run   # check it, and say what would change
+bash core/scripts/plugins.sh --template-list                          # the templates offered here, by name
+bash core/scripts/plugins.sh --template acme --dry-run                # one of them: check it, say what would change
+bash core/scripts/plugins.sh --template acme.template.yml --dry-run   # or a file
 bash core/scripts/plugins.sh --template acme.template.yml             # apply it
 bash core/scripts/plugins.sh --template https://example.com/acme.template.yml
 bash core/scripts/plugins.sh --template @acme/workspace-template-acme # an npm package
 bash core/scripts/plugins.sh --template-export acme.template.yml      # this workspace, as a template
 ```
 
-The same in the dashboard: **Settings → Templates**. Paste the YAML or upload its file, **Preview the
+The same in the dashboard: **Settings → Templates**. Pick one of the templates offered here, or paste the YAML or upload its file, **Preview the
 changes** to see the schema errors or the diff, **Apply** (it runs `plugins.sh --template` in a screen
 session), or **Export this workspace**.
 
 The example: [`templates/acme-workspace.template.yml`](templates/acme-workspace.template.yml).
 The schema: [`workspace-template.schema.json`](workspace-template.schema.json) (JSON Schema 2020-12).
+
+## The templates offered here: one YAML file
+
+`core/config/templates.yml` lists the templates a workspace offers, by name. Settings → Templates shows each
+with its **Preview the changes** and **Apply**, and `plugins.sh --template <name>` applies one. A team keeps
+its templates in this one file, the way `settings.yml` keeps its folders:
+
+```yaml
+templates:
+  acme:
+    label: { en: Acme Workspace, ar: مساحة عمل أكمي }
+    description: { en: An example for a Drupal team, ar: مثال لفريق دروبال }
+    source: core/workspace-app/templates/acme-workspace.template.yml   # a file, https://…, or an npm spec
+  company:
+    label: Company Workspace
+    source: "@acme/workspace-template-company@^1.0.0"
+```
+
+A file source is read from the workspace root (or is absolute); its brand files (`assets`) are read beside
+it. An npm package is checked and previewed by `plugins.sh` when it is applied.
 
 ## What applying does
 
@@ -99,6 +121,8 @@ change.
 
 A template never carries a secret. A key that is a secret (`token`, `api_key`, `password`, `secret`, a map
 of `tokens`, …) with a value that is not a placeholder is refused, and `--template-export` leaves them out.
+A placeholder (`CHANGE_ME`) only fills a key that is empty: it never replaces a secret set on the machine.
+A brand file must be the picture its name says (PNG, JPG, WebP, ICO or SVG, cleaned of scripts).
 The palettes (`brand.tokens`, `themes.tokens`) are colours, not credentials. Set tokens and keys on the
 machine, in Settings.
 
@@ -118,4 +142,5 @@ fetched, so a second apply skips it. A `github:` spec is fetched again each time
 tokens, the languages, the plugins with their versions (`^<installed>`), their settings without secrets or
 placeholders, the folders with their presentation and settings, the layouts (shipped and saved, as one),
 the local labels, the theme, the norms and the assistant. Brand files are not in it: add them under `assets`. Applying the export to the workspace it came from
-changes nothing; applying it to a fresh core makes the same workspace again.
+changes nothing. Other keys of `settings.yml` (short codes, sign-in, sources) are not exported: add them under
+`settings` to carry them to a fresh core.

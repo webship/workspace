@@ -768,7 +768,9 @@ A whole workspace from one YAML file: the brand, the languages, the plugins and 
 folders and their order, the menus and buttons, the labels, the themes, the trackers and the AI
 Assistant. **Settings → Templates**:
 
-- Paste the template, or **Upload a file**.
+- The templates offered here (listed in `core/config/templates.yml`) each have **Preview the changes** and
+  **Apply**.
+- Or paste a template, or **Upload a file**.
 - **Preview the changes** shows what is wrong with it, or each plugin step and each setting it would
   change, with the value now and the template's.
 - **Apply** runs `plugins.sh --template` in a screen session: the plugins are required, activated and

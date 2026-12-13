@@ -255,3 +255,23 @@ test('a template never overwrites a secret, wipes an absent section, breaks a fi
     assert.ok(!fs.existsSync(cfg(root, 'brand/x.png')));
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
+
+test('the templates offered here come from one YAML file, by name', () => {
+  const root = tree();
+  try {
+    fs.writeFileSync(cfg(root, 'templates.yml'), yaml.dump({ templates: {
+      edges: { label: { en: 'Edges', ar: 'حواف' }, source: 'edges.yml' },
+      'Bad Name': { source: 'x.yml' },
+      nosource: { label: 'No source' },
+    } }));
+    write(root, 'edges.yml', { template: 1, name: 'Edges', brand: { tagline: 'From the catalog' } });
+    const list = plugins(root, '--template-list');
+    assert.match(list.stdout, /edges\s+edges\.yml/);
+    assert.doesNotMatch(list.stdout, /Bad Name|nosource/);
+    const r = plugins(root, '--template', 'edges');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.strictEqual(load(root, 'settings.yml').brand.tagline, 'From the catalog');
+    assert.match(load(root, 'template.applied.yml').source, /edges\.yml$/);
+    assert.match(plugins(root, '--template', 'missing').stdout, /there is no template named missing/);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});

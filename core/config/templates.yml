@@ -1,0 +1,14 @@
+# The workspace templates this workspace offers, by name: Settings → Templates lists them, and
+#   bash core/scripts/plugins.sh --template <name>
+# applies one. A template is one YAML file of ordinary settings (core/workspace-app/TEMPLATES.md).
+#
+# Each entry:
+#   label:        what Settings → Templates calls it ({ en: …, ar: … } for one per language)
+#   description:  one line about it (optional, per language too)
+#   source:       where the template is: a file (from the workspace root, or absolute), an https:// address,
+#                 or an npm spec (a package with a workspace-template.yml)
+templates:
+  acme:
+    label: { en: Acme Workspace, ar: مساحة عمل أكمي }
+    description: { en: "An example: a team that builds Drupal sites, tests them and keeps its docs, in English and Arabic.", ar: "مثال: فريق يبني مواقع دروبال ويختبرها ويحفظ وثائقه، بالعربية والإنجليزية." }
+    source: core/workspace-app/templates/acme-workspace.template.yml

@@ -32,6 +32,8 @@
  *   node workspace-template.mts apply <file> [source]    write the settings, record the template; prints what changed
  *   node workspace-template.mts ai-steps <file>          the AI item steps still to run, as ai-items.sh arguments
  *   node workspace-template.mts export                   this workspace as a template, YAML on stdout
+ *   node workspace-template.mts list                     the templates core/config/templates.yml offers: name, source
+ *   node workspace-template.mts resolve <name|source>    a catalog name's source; anything else as it is
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -50,6 +52,8 @@ const clone = <T,>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(
 export const SCHEMA_FILE = path.join(import.meta.dirname, 'workspace-template.schema.json');
 export const RECORD_FILE = 'template.applied.yml';
 export const LABELS_FILE = 'settings.labels.local.yml';
+/** The templates this workspace offers, by name: one YAML file (core/config/templates.yml). */
+export const CATALOG_FILE = 'templates.yml';
 export const UI_FILES: Record<string, string> = {
   navigation: 'navigation.defaults.yml',
   buttons: 'row-actions.defaults.yml',
@@ -164,6 +168,31 @@ export function check(doc: Tree | null): string[] {
     if (k in sb) errs.push(`settings.settings.yml.${k}: set it in the template's own ${k === 'language' ? 'languages' : k} section`);
   }
   return errs;
+}
+
+/* ------------------------------------------------------------------ *
+ * The catalog: the templates offered here, by name
+ * ------------------------------------------------------------------ */
+
+export interface CatalogEntry { name: string; label: unknown; description: unknown; source: string }
+
+/** The templates core/config/templates.yml offers, in its order; an entry without a source is left out. */
+export function catalog(): CatalogEntry[] {
+  let v: unknown;
+  try { v = yaml.load(fs.readFileSync(path.join(CONFIG_DIR, CATALOG_FILE), 'utf8')); } catch (_) { return []; }
+  const list = isMap(v) && isMap(v.templates) ? v.templates : {};
+  return Object.entries(list)
+    .filter(([name, e]) => /^[a-z0-9][a-z0-9_-]*$/.test(name) && isMap(e) && typeof e.source === 'string' && e.source.trim())
+    .map(([name, e]) => ({ name, label: (e as Tree).label || name, description: (e as Tree).description || '', source: String((e as Tree).source).trim() }));
+}
+
+/** Where a template is: a catalog name becomes its source (a relative file from the workspace root); anything else stays. */
+export function resolveSource(arg: string): string {
+  const e = catalog().find((x) => x.name === arg);
+  if (!e) return arg;
+  if (/^https:\/\//.test(e.source) || path.isAbsolute(e.source)) return e.source;
+  const file = path.resolve(path.dirname(path.dirname(CONFIG_DIR)), e.source);
+  return fs.existsSync(file) ? file : e.source;
 }
 
 /* ------------------------------------------------------------------ *
@@ -651,6 +680,8 @@ export const exportYaml = (): string => `# A workspace template: bash core/scrip
 async function main(argv: string[]): Promise<number> {
   const [verb, file, source] = argv;
   if (verb === 'export') { process.stdout.write(exportYaml()); return 0; }
+  if (verb === 'list') { for (const e of catalog()) console.log(`${e.name}\t${e.source}`); return 0; }
+  if (verb === 'resolve') { if (file) console.log(resolveSource(file)); return file ? 0 : 2; }
   if (!verb || !file) { console.error('usage: node workspace-template.mts check|plan|steps|apply|ai-steps FILE, or export'); return 2; }
   const { doc, text, error } = readTemplate(file);
   if (error || !doc) { console.log(`Not a template: ${error}`); return 1; }

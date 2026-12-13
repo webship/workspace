@@ -15,10 +15,11 @@
 ##                                                             machine: found, with the version, or missing, with
 ##                                                             how to install it (nothing is installed for you)
 ##   bash core/scripts/plugins.sh --restart                    restart the dashboard app, so it loads the change
-##   bash core/scripts/plugins.sh --template <file|url|npm spec> [--dry-run]
+##   bash core/scripts/plugins.sh --template <name|file|url|npm spec> [--dry-run]
 ##                                                             a workspace template: check it, say what changes, then
 ##                                                             require/activate/install its plugins and write its settings
 ##                                                             (core/workspace-app/TEMPLATES.md). Again: nothing changes.
+##   bash core/scripts/plugins.sh --template-list              the templates core/config/templates.yml offers, by name
 ##   bash core/scripts/plugins.sh --template-export [<file>]   this workspace as a template (stdout, or the file)
 ##
 ## A plugin may need another plugin (its manifest's `needs`: a sites folder for a builder, the AI Agents
@@ -496,8 +497,15 @@ case "${verb}" in
   --template)
     # A workspace template (#1122): one YAML file of ordinary settings, from a file, an https address or an npm
     # package (its workspace-template.yml, or the file its package.json names as "workspaceTemplate").
-    [ -n "${name}" ] || { echo "Which template? --template <file | https://… | npm spec>" ; exit 1 ; } ;
+    [ -n "${name}" ] || { echo "Which template? --template <name | file | https://… | npm spec> (--template-list names them)" ; exit 1 ; } ;
     tpl_tmp="$(mktemp -d)" ; trap 'rm -rf "${tpl_tmp}"' EXIT ;
+    # A name from core/config/templates.yml is its source; a file, an address or a spec is itself.
+    if [ ! -f "${name}" ] ; then
+      resolved="$(cd "${APP}" && node workspace-template.mts resolve "${name}")" ;
+      [ -n "${resolved}" ] && [ "${resolved}" != "${name}" ] && { echo "→ ${name}: ${resolved}" ; name="${resolved}" ; } ;
+      # A bare name that is not offered is a typo, not an npm package to fetch.
+      [[ "${name}" =~ ^[a-z0-9][a-z0-9_-]*$ ]] && { echo "Not applied: there is no template named ${name} in core/config/templates.yml (--template-list names them). Nothing was changed." ; exit 1 ; } ;
+    fi
     file="" ;
     if [ -f "${name}" ] ; then
       file="$(cd "$(dirname "${name}")" && pwd)/$(basename "${name}")" ;
@@ -547,6 +555,12 @@ case "${verb}" in
     else
       echo "Applied before: nothing changed." ;
     fi ;;
+
+  --template-list)
+    # The templates this workspace offers, from core/config/templates.yml.
+    ( cd "${APP}" && node workspace-template.mts list ) | while IFS=$'\t' read -r tname tsource ; do
+      printf '  %-24s %s\n' "${tname}" "${tsource}" ;
+    done ;;
 
   --template-export)
     if [ -n "${name}" ] ; then

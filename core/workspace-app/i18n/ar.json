@@ -2194,5 +2194,11 @@
   "Upload a file": "رفع ملف",
   "Workspace templates": "قوالب مساحة العمل",
   "The template's brand files cannot be read: nothing can be applied.": "لا يمكن قراءة ملفات العلامة التجارية في القالب: لا يمكن تطبيق شيء.",
-  "change(s) to apply.": "من التغييرات للتطبيق."
+  "change(s) to apply.": "من التغييرات للتطبيق.",
+  "{source} is an npm package: preview it with plugins.sh --template {name} --dry-run, or apply it here.": "{source} حزمة npm: عاينها بالأمر plugins.sh --template {name} --dry-run، أو طبّقها من هنا.",
+  "No templates are offered here yet: list them in core/config/templates.yml.": "لا قوالب معروضة هنا بعد: أدرجها في core/config/templates.yml.",
+  "Offered here": "المعروضة هنا",
+  "Paste or upload one": "الصق قالبًا أو ارفع ملفه",
+  "There is no such template in core/config/templates.yml.": "لا يوجد قالب كهذا في core/config/templates.yml.",
+  "There is no template named {name} in core/config/templates.yml.": "لا يوجد قالب باسم {name} في core/config/templates.yml."
 }
