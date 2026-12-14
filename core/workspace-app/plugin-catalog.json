@@ -101,7 +101,11 @@
         ["matomo", "Matomo", "A builder for Matomo web analytics sites"],
         ["hugo", "Hugo", "A builder for Hugo static sites"],
         ["dokuwiki", "DokuWiki", "A builder for DokuWiki wikis, no database"],
-        ["activepieces", "Activepieces", "A builder for Activepieces automation (Community Edition)"]
+        ["activepieces", "Activepieces", "A builder for Activepieces automation (Community Edition)"],
+        ["appsmith", "Appsmith", "A builder for Appsmith low-code app sites (Community Edition)"],
+        ["tooljet", "ToolJet", "A builder for ToolJet low-code app sites (Community Edition)"],
+        ["budibase", "Budibase", "A builder for Budibase low-code app sites (free self-hosted release)"],
+        ["contao", "Contao", "A builder for Contao sites of the Managed Edition, 5.7 or 6.0"]
       ]
     },
     {

@@ -168,6 +168,12 @@ test('the list: npm unreachable and nothing cached gives the list shipped with t
   assert.ok(list.packs.some((p) => p.short === 'aspnet-core'), 'ASP.NET Core is offered since its release on 2026-11-21');
   const go = list.packs.find((p) => p.short === 'laravel-go');
   assert.ok(go && go.kind === 'extension' && go.base === '@webship-js/laravel-steps', 'Laravel (Go edition) is offered since 2026-12-07, in the profile of the Laravel pack it loads');
+  for (const s of ['activepieces', 'appsmith', 'budibase', 'cakephp', 'contao', 'dokuwiki', 'hugo', 'matomo', 'shopware', 'statamic', 'tooljet', 'umbraco']) {
+    const p = list.packs.find((x) => x.short === s);
+    assert.ok(p && p.kind === 'platform', `${s} is offered as a platform since its release`);
+  }
+  const rust = list.packs.find((p) => p.short === 'laravel-rust');
+  assert.ok(rust && rust.kind === 'extension' && rust.base === '@webship-js/laravel-steps', 'Laravel (Rust edition) is offered, in the profile of the Laravel pack it loads');
 });
 
 test('add: the dev dependency at its release line, the glob after webship-js\'s own, written down for remove', () => {
@@ -586,6 +592,20 @@ test('a suggestion: what the front page shows, the packs that fit, and nothing i
   assert.ok(hits('<title>Allotment BI</title><script type="application/json" id="_metabaseBootstrap">{}</script>').includes('metabase'), 'its own application name');
   assert.ok(!hits('<title>Garden Club</title><iframe src="https://bi.example/embed/question/eyJhbGciOi"></iframe>').includes('metabase'), 'a site that embeds it');
   assert.deepStrictEqual(hits('<p>Metabase is business intelligence.</p>'), [], 'a page that names it');
+  // 2026-12-14, read in each platform's own page templates: the generator meta tag DokuWiki (inc/template.php), Matomo
+  // (Morpheus layout.twig) and Contao (5.7 and 6.0 page layouts) always write, and Hugo's when the theme prints
+  // hugo.Generator (Ananke, the quick start's theme, does); the X-Powered-By header Statamic sends by default; the script
+  // of Shopware's storefront layout; the page script of Appsmith's index. Not a page that only names them.
+  assert.deepStrictEqual(hits('<meta name="generator" content="DokuWiki"/>'), ['dokuwiki']);
+  assert.deepStrictEqual(hits('<meta name="generator" content="Hugo 0.171.2">'), ['hugo']);
+  assert.deepStrictEqual(hits('<meta name="generator" content="Matomo - free/libre analytics platform"/>'), ['matomo']);
+  assert.deepStrictEqual(hits('<meta name="generator" content="Contao Open Source CMS">'), ['contao']);
+  assert.deepStrictEqual(hits('<html></html>', { 'x-powered-by': 'Statamic' }), ['statamic']);
+  assert.deepStrictEqual(hits("<script>window.activeNavigationId = '0191a2b3c4d5e6f7';</script>"), ['shopware']);
+  assert.deepStrictEqual(hits('<script>window.__APPSMITH_CHUNKS_TO_PRELOAD = {};</script>'), ['appsmith']);
+  assert.deepStrictEqual(hits('<html></html>', { 'x-powered-by': 'Statamic Pro Plus' }), [], 'another header');
+  assert.deepStrictEqual(hits('<meta name="generator" content="WikiHugo 1.0">'), [], 'another generator');
+  assert.deepStrictEqual(hits('<p>We moved from DokuWiki to Hugo, track visits with Matomo and sell with Shopware, Contao and Appsmith.</p>'), [], 'a page that names them');
   // Paperless-ngx (2026-12-06, read on a project of its plugin at 3.5.1): an anonymous visit is sent to its sign-in page,
   // whose author meta names the project; Bootstrap 5.3 (its /static/bootstrap.min.css) is offered beside it, as for any
   // site that loads it. Not a page that only names it.
