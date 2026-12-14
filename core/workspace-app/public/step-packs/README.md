@@ -24,6 +24,24 @@ names the file of each pack.
   the pack tests.
 - `metabase.svg`: Simple Icons 16.37.0, filled with the colour the set lists for the brand (`#509EE3`); the set is CC0-1.0.
   The Metabase name and logo are their owner's; it names the platform the pack tests.
+- `cakephp.svg` (`#D33C43`), `hugo.svg` (`#FF4088`), `matomo.svg` (`#3152A0`), `shopware.svg` (`#189EFF`),
+  `umbraco.svg` (`#3544B1`), `appsmith.svg` (`#2A2F3D`), `budibase.svg` (`#000000`): Simple Icons 16.37.0, filled with
+  the colour the set lists for the brand; the set is CC0-1.0. Each name and logo is its owner's; it names the platform
+  the pack tests.
+- `statamic.svg` (`#FF269E`) and `contao.svg` (`#F47C00`): Simple Icons 16.37.0, filled with the colour the set lists
+  for the brand; the set is CC0-1.0 and points to the brand's own guidelines (statamic.com/branding,
+  contao.org/en/media). Each name and logo is its owner's; it names the platform the pack tests.
+- `activepieces.svg`: the mark of Activepieces' own logo (`docs/resources/logo/light.svg` of
+  github.com/activepieces/activepieces, MIT, "Copyright (c) 2020-2024 Activepieces Inc."), cut out of the wordmark,
+  the same file as the docs card on webship.co (Simple Icons has no Activepieces icon). Activepieces and its logo are
+  Activepieces Inc.'s; it names the platform the pack tests.
+- `dokuwiki.svg`: the DokuWiki logo the release ships (`lib/tpl/dokuwiki/images/dokuwiki.svg` of 2026-07-14c),
+  unmodified, under DokuWiki's GPL-2.0 (Simple Icons has no DokuWiki icon). DokuWiki and its logo are its authors'; it
+  names the software the pack tests.
+- `tooljet.svg`: ToolJet's own mark as its repository ships it (`docs/static/img/tooljet-favicon.svg` of the
+  v4.0.13-lts release), unmodified (Simple Icons has no ToolJet icon). ToolJet and its logo are their owner's; it names
+  the software the pack tests.
+- Laravel (Rust edition) shows `laravel.svg`, as Laravel (Go edition) does.
 - `umami.svg`: Simple Icons 16.37.0, filled with the colour the set lists for the brand (`#000000`); the set is CC0-1.0.
   The Umami name and logo are their owner's; it names the platform the pack tests.
 - `paperless-ngx.svg`: Simple Icons 16.37.0, filled with the colour the set lists for the brand (`#17541F`); the set is
