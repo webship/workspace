@@ -297,3 +297,28 @@ test('a plugin that is a workspace: install makes the folder, its settings file 
   assert.ok(fs.existsSync(path.join(t.config, 'workspace.x-themes.settings.yml')), 'the settings file stays: it holds what a person put there');
   assert.ok(fs.existsSync(path.join(t.root, 'x-themes', 'AGENTS.md')), 'the docs stay');
 });
+
+// A plugin linked from the tree (`file:`) is a relative link in node_modules. The dashboard's container runs the
+// app from a mount of the app alone, where that link points at nothing; the app's path in the tree still works.
+test('a plugin linked from the workspace tree loads when the app does not run from its place in the tree', () => {
+  const t = tree();
+  // The folder is not named after the plugin, so the plugins/<name>/index.js fallback cannot stand in.
+  const dir = path.join(t.plugins, 'workspace-zz');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: '@t/zz-linked', version: '0.0.1', main: 'index.js' }));
+  fs.writeFileSync(path.join(dir, 'index.js'), "module.exports.register = (api) => { api.addLabels({ zz: { label: 'Linked' } }); };\n");
+  const nm = path.join(t.root, 'core', 'workspace-app', 'node_modules', '@t');
+  fs.mkdirSync(nm, { recursive: true });
+  fs.symlinkSync(path.join('..', '..', '..', '..', 'plugins', 'workspace-zz'), path.join(nm, 'zz-linked'));
+  const settings = path.join(t.config, 'settings.yml');
+  fs.writeFileSync(settings, fs.readFileSync(settings, 'utf8').replace('plugins:\n', 'plugins:\n  zz-linked:\n    module: "@t/zz-linked"\n    enabled: true\n'));
+  // The loader runs from this checkout's app, as in the container: @t/zz-linked is not in its node_modules.
+  const out = node(`
+    const errors = []; console.error = (m) => errors.push(String(m));
+    const l = require('./plugin-loader');
+    console.log(JSON.stringify({ loaded: l.loadedPlugins, label: (l.pluginLabels().zz || {}).label, errors }));`, env(t));
+  const r = JSON.parse(out);
+  assert.ok(r.loaded.some((p) => p.name === 'zz-linked' && p.source === 'module:@t/zz-linked'), JSON.stringify(r.loaded));
+  assert.strictEqual(r.label, 'Linked', 'its register() ran');
+  assert.ok(!r.errors.some((e) => /zz-linked/.test(e)), r.errors.join('\n'));
+});

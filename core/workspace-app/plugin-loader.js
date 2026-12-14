@@ -360,6 +360,16 @@ function applyManifest(name, plugin) {
   }
 }
 
+// A package linked from the workspace tree (`npm install file:../../plugins/<name>`) is a relative link in
+// node_modules, so it resolves only from the app's place in the tree. The dashboard's container runs the app
+// from a mount of the app alone, where the link points at nothing: the app's path in the tree, which that
+// container also carries, is tried second. The path, so that require() finds it from either place.
+const APP_IN_TREE = path.join(ROOT, 'core', 'workspace-app');
+function resolveModule(mod) {
+  try { return require.resolve(mod); } catch (_) { /* then from the tree */ }
+  try { return require.resolve(mod, { paths: [APP_IN_TREE] }); } catch (_) { return ''; }
+}
+
 function loadPlugins() {
   const known = new Map(installedPlugins().map((p) => [p.name, p]));
   for (const [name, rawConfig] of Object.entries(pluginConfigs())) {
@@ -375,11 +385,14 @@ function loadPlugins() {
     // needs no package.
     const local = path.join(require('./plugin-manifest.mts').PLUGINS_DIR, name, 'index.js');
     let source = '';
+    let moduleName = '';
     if (config.module) {
-      try { require.resolve(String(config.module)); source = String(config.module); } catch (_) { /* not installed: say so below */ }
+      source = resolveModule(String(config.module));
+      if (source) moduleName = String(config.module);
     }
     if (!source && known.has(name) && known.get(name).module) {
-      try { require.resolve(known.get(name).module); source = known.get(name).module; } catch (_) { /* fall through */ }
+      source = resolveModule(known.get(name).module);
+      if (source) moduleName = known.get(name).module;
     }
     if (!source && fs.existsSync(local)) {
       source = local;
@@ -394,7 +407,7 @@ function loadPlugins() {
       const mod = require(source);
       if (typeof mod.register !== 'function') throw new Error('no register(api) export');
       mod.register(makeApi(name, config));
-      loaded.push({ name, source: source === local ? `plugins/${name}` : `module:${source}` });
+      loaded.push({ name, source: source === local ? `plugins/${name}` : `module:${moduleName}` });
     } catch (err) {
       // One broken plugin must not take the dashboard down.
       console.error(`plugin '${name}' failed to load: ${err.message}`);
