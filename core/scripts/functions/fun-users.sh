@@ -4,13 +4,19 @@
 # in functions/fun-distribution-<distribution>.sh, next to that distribution's
 # install functions. Each cmd-*.sh sets distribution_name itself.
 function load_distribution_users () {
+  # A plugin named with a hyphen (react-router) declares its functions with an underscore.
+  local fn="${distribution_name//-/_}" ;
   distribution_functions="${WORKSPACE_SCRIPTS}/functions/fun-distribution-${distribution_name}.sh" ;
   if [ -f "${distribution_functions}" ]; then
     source "${distribution_functions}" ;
   fi
 
-  if declare -f set_${distribution_name}_users > /dev/null ; then
-    set_${distribution_name}_users ;
+  if [ ! -f "${distribution_functions}" ] && [ -f "${WORKSPACE_SCRIPTS}/functions/fun-distribution-${fn}.sh" ]; then
+    source "${WORKSPACE_SCRIPTS}/functions/fun-distribution-${fn}.sh" ;
+  fi
+
+  if declare -f set_${fn}_users > /dev/null ; then
+    set_${fn}_users ;
   else
     echo "No default user list for '${distribution_name}' — add set_${distribution_name}_users() to fun-distribution-${distribution_name}.sh." ;
   fi
@@ -29,12 +35,13 @@ function load_distribution_users () {
 
 # Add users to a project.
 function add_users () {
+  local fn="${distribution_name//-/_}" ;
 
   # A platform that is not Drupal creates its accounts with its own CLI: add_<distribution>_users,
   # from the plugin of that platform, next to its set_<distribution>_users list.
-  if declare -f add_${distribution_name}_users > /dev/null ; then
+  if declare -f add_${fn}_users > /dev/null ; then
     load_distribution_users ;
-    add_${distribution_name}_users ;
+    add_${fn}_users ;
     return $? ;
   fi
 
@@ -48,8 +55,8 @@ function add_users () {
   # A distribution whose roles only exist once something is switched on (Cucumber's work roles
   # come from their role modules) declares prepare_<distribution>_users next to its list. It runs
   # here, so the accounts get their roles on a fresh build and from cmd-tools-add-users.sh alike.
-  if declare -f prepare_${distribution_name}_users > /dev/null ; then
-    if ! prepare_${distribution_name}_users ; then
+  if declare -f prepare_${fn}_users > /dev/null ; then
+    if ! prepare_${fn}_users ; then
       echo "The roles of the default users could not be prepared — no user was added." ;
       cd ${WORKSPACE_ROOT}/${doc_name};
       return 1 ;
