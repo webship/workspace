@@ -360,12 +360,17 @@ that one project when the menu opens (a page of fifty rows is a third of what it
 
 ### A plugin's strings in other languages
 
-The dashboard is drawn in the Workspace's language (`settings.yml` `language:`) or in the one a person
-chose from the toolbar's language menu; English is the source and the fallback. A plugin draws its
+The dashboard is drawn in the Workspace's language (`settings.yml` `language:`, set in Settings → General,
+the same on every page); English is the source and the fallback. A plugin draws its
 pages, menus and fragments in English as before, and ships its translations:
 
-- in its manifest, `"translations": { "ar": "i18n/ar.json" }` — a file per language, inside the package;
-- or from code, `api.addTranslations('ar', { 'Work item': 'عنصر عمل' })`.
+- in its manifest, `"translations": { "fr": "i18n/fr.json", "ar": "i18n/ar.json" }` — a file per language,
+  inside the package;
+- or from code, `api.addTranslations('fr', { 'Work item': 'Élément de travail' })`.
+
+The core ships the engine (the language setting, the catalogs of its own pages) and only its own strings.
+A plugin's strings, its settings labels and its translations live in its own package: installing it adds
+them, removing it takes them away. The core's catalogs never carry a plugin's text.
 
 A catalog maps the English text exactly as the plugin draws it to its translation. The page is
 translated as it is sent: a text, or a `title`, `aria-label`, `placeholder` or `alt`, whose whole text
@@ -374,7 +379,7 @@ a value in it is written with `api.lib.t('{count} work items', { count })` and i
 translation. The core's own entry wins over a plugin's for the same text.
 
 A name a person may change (a label, a description, a space's display name) can be written per language
-in the plugin's settings file — `label: { en: Sales, ar: المبيعات }` — and `api.settings.read()` hands
+in the plugin's settings file — `label: { en: Sales, fr: Ventes }` — and `api.settings.read()` hands
 the plugin its English text, the page showing the other language. Data (a work item's summary, a
 project's name) is never translated.
 

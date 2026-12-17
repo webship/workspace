@@ -88,14 +88,14 @@ test('applied with plugins.sh --template: every key lands in its ordinary settin
     const first = plugins(root, '--template', file);
     assert.strictEqual(first.status, 0, first.stdout + first.stderr);
     const s = load(root, 'settings.yml');
-    assert.deepStrictEqual(s.brand.name, { en: 'Acme Workspace', ar: 'مساحة عمل أكمي' });
+    assert.deepStrictEqual(s.brand.name, { en: 'Acme Workspace', fr: 'Espace de travail Acme' });
     assert.strictEqual(s.brand.links.docs, 'https://example.com/docs');
-    assert.deepStrictEqual(s.languages, ['en', 'ar']);
+    assert.deepStrictEqual(s.languages, ['en', 'fr']);
     assert.deepStrictEqual(s.workspaces, ['dev', 'test', 'docs', 'ai-agents']);
-    assert.deepStrictEqual(s.assistant.name, { en: 'Acme Assistant', ar: 'مساعد أكمي' });
-    assert.ok(s.assistant.greeting.ar);
+    assert.deepStrictEqual(s.assistant.name, { en: 'Acme Assistant', fr: 'Assistant Acme' });
+    assert.ok(s.assistant.greeting.fr);
     assert.deepStrictEqual(s.assistant.suggestions, ['What is running now?', 'Build a new Drupal site in dev']);
-    assert.deepStrictEqual(load(root, 'workspace.docs.settings.yml').presentation.label, { en: 'Handbook', ar: 'الدليل' });
+    assert.deepStrictEqual(load(root, 'workspace.docs.settings.yml').presentation.label, { en: 'Handbook', fr: 'Manuel' });
     assert.strictEqual(load(root, 'workspace.docs.settings.yml').presentation.noun, 'page');
     assert.strictEqual(JSON.parse(fs.readFileSync(cfg(root, 'brand-tokens.json'), 'utf8')).tokens['brand-primary'], '#c2410c');
     assert.strictEqual(load(root, 'settings.labels.local.yml')['brand.name'].label, 'Workspace name');
@@ -189,13 +189,14 @@ test('the navigation and the command order read a shipped layout under the saved
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('languages: the toolbar offers the ones settings.yml names, and the default always', async () => {
+test('languages: the names are written in the ones settings.yml lists, and the language is the default', async () => {
   const i18n = await import('../../i18n.mts');
-  assert.deepStrictEqual(i18n.offeredLanguages([], 'en-US').map((l) => l.code), ['en', 'ar']);
-  assert.deepStrictEqual(i18n.offeredLanguages(['en'], 'en-US').map((l) => l.code), ['en']);
-  assert.deepStrictEqual(i18n.offeredLanguages(['en'], 'ar-JO').map((l) => l.code), ['en', 'ar']);
-  assert.strictEqual(i18n.languageFor('ws-lang=ar', 'en-US', ['en']), 'en');
-  assert.strictEqual(i18n.languageFor('ws-lang=ar', 'en-US', []), 'ar');
+  const { perLanguageRow } = await import('../../settings-languages.mts');
+  assert.deepStrictEqual(i18n.offeredLanguages([], 'en-US').map((l) => l.code), ['en', 'fr', 'ar']);
+  assert.deepStrictEqual(i18n.offeredLanguages(['en', 'fr'], 'en-US').map((l) => l.code), ['en', 'fr']);
+  assert.strictEqual(i18n.languageFor('ws-lang=ar', 'fr-FR', ['en', 'fr']), 'fr');
+  const row = perLanguageRow({ value: 'Acme' }, true, i18n.offeredLanguages(['en', 'fr'], 'en-US'));
+  assert.deepStrictEqual(row.map((l) => l.code), ['en', 'fr'], 'one input per language of the names');
 });
 
 test('the assistant greets only when a workspace says so', async () => {

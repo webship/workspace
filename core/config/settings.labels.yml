@@ -294,16 +294,17 @@ hub_domain:
   label: Base domain
   info: Base domain for the dashboard and every project URL derived from it.
 languages:
-  label: Languages offered
+  label: Languages of the names
   info: >-
-    The dashboard languages a person may choose from the toolbar (en, ar). Empty offers every one there
-    are strings for; the default language is always offered.
+    The languages this Workspace writes its names in (en, fr, ar): Settings shows one input per language
+    for the product's name, a folder's label and the other names. Empty offers every one there are
+    strings for.
 language:
-  label: Default language
+  label: Language
   info: >-
-    The language of the dashboard and of the AI Assistant. Arabic (ar-*) draws the dashboard right to
-    left; a language the dashboard has no strings for yet keeps it in English. Each person can choose
-    another for their own browser from the toolbar's language menu.
+    The language of every page of the dashboard and of the AI Assistant. It is set here, once, and is
+    not switched page by page. Arabic (ar-*) draws the dashboard right to left; a language the dashboard
+    has no strings for yet keeps it in English.
   options: from:speech-languages
 milvus.attu_version:
   label: Attu version

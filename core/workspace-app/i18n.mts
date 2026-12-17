@@ -34,6 +34,7 @@ export interface UiLanguage { code: string; name: string; native: string; dir: '
 /** The languages there is a catalog for, English first: it is the source and the fallback. */
 export const UI_LANGUAGES: readonly UiLanguage[] = Object.freeze([
   { code: 'en', name: 'English', native: 'English', dir: 'ltr' },
+  { code: 'fr', name: 'French', native: 'Français', dir: 'ltr' },
   { code: 'ar', name: 'Arabic', native: 'العربية', dir: 'rtl' },
 ]);
 export const DEFAULT_LANGUAGE = 'en';
@@ -94,26 +95,20 @@ export function offeredLanguages(enabled: unknown, settingsLanguage: unknown = '
   return UI_LANGUAGES.filter((l) => codes.includes(l.code) || l.code === own);
 }
 
-/** The language of one request: the person's own choice (the cookie) when it is one there is a catalog for and the Workspace offers, else the Workspace's. */
-export function languageFor(cookieHeader: unknown, settingsLanguage: unknown, enabled: unknown = null): string {
-  const own = readCookie(cookieHeader, LANG_COOKIE);
-  return isUiLanguage(own) && offeredLanguages(enabled, settingsLanguage).some((l) => l.code === own) ? own : uiLanguageOf(settingsLanguage);
+/**
+ * The language of one request: the Workspace's, settings.yml `language:`, set in Settings → General. Every
+ * page follows it; there is no switch per page or per browser (#1141), so a cookie left by the old toolbar
+ * menu changes nothing. The other two arguments are kept for the callers that still pass them.
+ */
+export function languageFor(_cookieHeader: unknown, settingsLanguage: unknown, _enabled: unknown = null): string {
+  return uiLanguageOf(settingsLanguage);
 }
 
-/** The person's own choice, '' when they follow the Workspace. */
-export function ownChoice(cookieHeader: unknown): string {
-  const own = readCookie(cookieHeader, LANG_COOKIE);
-  return isUiLanguage(own) ? own : '';
-}
-
-function readCookie(header: unknown, name: string): string {
-  for (const part of String(header || '').split(';')) {
-    const i = part.indexOf('=');
-    if (i < 0 || part.slice(0, i).trim() !== name) continue;
-    try { return decodeURIComponent(part.slice(i + 1).trim()); } catch (_) { return ''; }
-  }
+/** A person's own choice: none since #1141, the language is the Workspace's. */
+export function ownChoice(_cookieHeader: unknown): string {
   return '';
 }
+
 
 /** 'ltr' or 'rtl'. */
 export const dirOf = (code: string): 'ltr' | 'rtl' => (UI_LANGUAGES.find((l) => l.code === code) || UI_LANGUAGES[0]).dir;

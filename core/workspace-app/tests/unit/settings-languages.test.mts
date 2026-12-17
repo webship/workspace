@@ -18,9 +18,10 @@ test('a plain text is the English one; a map is read; anything else is not a tex
 test('the inputs: a marked key or a map already written per language, English first', () => {
   assert.strictEqual(perLanguageRow({ value: 'Acme' }, false), null, 'not marked: an ordinary field');
   const rows = perLanguageRow({ value: 'Acme' }, true)!;
-  assert.deepStrictEqual(rows.map((r) => [r.code, r.value, r.dir]), [['en', 'Acme', 'ltr'], ['ar', '', 'rtl']]);
-  const kept = perLanguageRow({ value: '{ en: Acme, fr: Acmé }' }, false)!;
-  assert.deepStrictEqual(kept.map((r) => [r.code, r.value]), [['en', 'Acme'], ['ar', ''], ['fr', 'Acmé']], 'a language the dashboard has no strings for is kept');
+  assert.deepStrictEqual(rows.map((r) => [r.code, r.value, r.dir]), [['en', 'Acme', 'ltr'], ['fr', '', 'ltr'], ['ar', '', 'rtl']]);
+  const two = [{ code: 'en' }, { code: 'fr' }];
+  const kept = perLanguageRow({ value: '{ en: Acme, fr: Acmé, de: Akme }' }, false, two)!;
+  assert.deepStrictEqual(kept.map((r) => [r.code, r.value]), [['en', 'Acme'], ['fr', 'Acmé'], ['de', 'Akme']], 'the languages of the names, then one a value already has');
   assert.strictEqual(perLanguageRow({ value: 'x', secret: true }, true), null);
 });
 
@@ -34,7 +35,7 @@ test('what is written: one string when only English is filled, else the map, eve
 
 test('the form and the save are wired, and the labels mark the texts an owner may write per language', () => {
   const server = fs.readFileSync(path.join(APP, 'server.js'), 'utf8');
-  assert.match(server, /perLanguageRow\(r, meta\.languages\(r\.dotted\)\)/);
+  assert.match(server, /perLanguageRow\(r, meta\.languages\(r\.dotted\), i18n\.offeredLanguages\(/);
   assert.match(server, /name="langs_\$\{r\.line\}" value="1"/);
   assert.match(server, /perLanguageValue\(form, r\.line, value\)/);
   assert.match(fs.readFileSync(path.join(APP, 'settings-file.js'), 'utf8'), /const out = raw \? value :/);

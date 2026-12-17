@@ -77,7 +77,7 @@ export function pageHtml(heading = 'h2'): string {
     <form class="templates-form" hx-post="/actions/templates/preview" hx-target="#templates-result" hx-swap="innerHTML">
       <label class="uk-form-label" for="template-yaml">${esc(t('Template (YAML)'))}</label>
       <textarea id="template-yaml" name="yaml" class="uk-textarea template-yaml" rows="14" spellcheck="false" dir="ltr"
-        placeholder="template: 1&#10;name: Acme Workspace&#10;brand:&#10;  name: { en: Acme Workspace, ar: … }"></textarea>
+        placeholder="template: 1&#10;name: Acme Workspace&#10;brand:&#10;  name: { en: Acme Workspace, fr: … }"></textarea>
       <div class="uk-margin-small-top template-actions">
         <label class="uk-button uk-button-default uk-button-small template-upload">
           ${iconHtml('tabler:upload', 0.8)} ${esc(t('Upload a file'))}

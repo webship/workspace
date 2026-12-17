@@ -6,6 +6,18 @@ the folders and their order, the menus and the buttons, the labels, the themes, 
 Assistant. A company keeps its "Acme Workspace" in one file, applies it to a fresh core, and stays on the
 core as it updates.
 
+What a template selects, at a glance:
+
+| It selects | With |
+|---|---|
+| The default language of every page | `languages.default` (`en-US`, `fr-FR`, `ar-JO`, …) |
+| The languages the names are written in | `languages.enabled` (`[en, fr]`) |
+| The colours | `brand.tokens`, `themes` (`default`, `mode`, `tokens`, `dark`) |
+| The plugins (packages) | `plugins.require`, `activate`, `install`, `settings` |
+| The folders and their order | `workspaces` |
+| The menus, buttons and command order | `ui` |
+| The brand, the labels, the trackers, the AI Assistant | `brand`, `labels`, `trackers`, `ai` |
+
 A template is only a bundle of **ordinary settings**. Every key lands in a file the core or a plugin
 already reads, and that a person could have edited by hand or on the Settings screen. Nothing in a
 template is a setting of its own.
@@ -36,8 +48,8 @@ its templates in this one file, the way `settings.yml` keeps its folders:
 ```yaml
 templates:
   acme:
-    label: { en: Acme Workspace, ar: مساحة عمل أكمي }
-    description: { en: An example for a Drupal team, ar: مثال لفريق دروبال }
+    label: { en: Acme Workspace, fr: Espace de travail Acme }
+    description: { en: An example for a Drupal team, fr: Un exemple pour une équipe Drupal }
     source: core/workspace-app/templates/acme-workspace.template.yml   # a file, https://…, or an npm spec
   company:
     label: Company Workspace
@@ -76,7 +88,7 @@ command says `Applied before: nothing changed.`
 | `brand.tokens`, `brand.fonts` | `brand-tokens.json` `tokens`, `fonts` |
 | `assets` | brand files copied into `core/config/brand/`, served at `/brand/<file>`: `assets: { brand/acme.svg: logo.svg }` takes a path next to the template or an `https://` address; an SVG is cleaned of scripts. `brand.logo: brand/acme.svg` then uses it |
 | `languages.default` | `settings.yml` `language:` |
-| `languages.enabled` | `settings.yml` `languages:`, the languages the toolbar offers |
+| `languages.enabled` | `settings.yml` `languages:`, the languages the names are written in (one input each in Settings) |
 | `plugins.require` | `plugins.sh --require` (npm specs) |
 | `plugins.activate` | `plugins.sh --activate`: `settings.yml` `plugins.<name>.enabled` |
 | `plugins.install` | `plugins.sh --install` (absent: every activated plugin) |
@@ -100,7 +112,7 @@ command says `Applied before: nothing changed.`
 | `settings.<file>` | any other key of `settings.yml`, `style.yml`, `workspace.<key>.settings.yml`, `plugin.<name>.settings.yml` or `theme.<name>.yml` |
 
 A text the owner names (the brand, a folder's label, the assistant's name and greeting) may be one string,
-or one per language with English required: `{ en: Acme Workspace, ar: مساحة عمل أكمي }`.
+or one per language with English required: `{ en: Acme Workspace, fr: Espace de travail Acme }`.
 
 ### The layouts: what a workspace ships, under what a person saves
 
