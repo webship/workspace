@@ -357,7 +357,7 @@
             "suggestions": {
               "type": "array",
               "items": {
-                "type": "string"
+                "$ref": "#/$defs/text"
               }
             },
             "avatar": {

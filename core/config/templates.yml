@@ -3,12 +3,12 @@
 # applies one. A template is one YAML file of ordinary settings (core/workspace-app/TEMPLATES.md).
 #
 # Each entry:
-#   label:        what Settings → Templates calls it ({ en: …, ar: … } for one per language)
+#   label:        what Settings → Templates calls it ({ en: …, fr: … } for one per language)
 #   description:  one line about it (optional, per language too)
 #   source:       where the template is: a file (from the workspace root, or absolute), an https:// address,
 #                 or an npm spec (a package with a workspace-template.yml)
 templates:
   acme:
-    label: { en: Acme Workspace, ar: مساحة عمل أكمي }
-    description: { en: "An example: a team that builds Drupal sites, tests them and keeps its docs, in English and Arabic.", ar: "مثال: فريق يبني مواقع دروبال ويختبرها ويحفظ وثائقه، بالعربية والإنجليزية." }
+    label: { en: Acme Workspace, fr: Espace de travail Acme }
+    description: { en: "An example: a team that builds Drupal sites, tests them and keeps its docs, in English and French.", fr: "Un exemple : une équipe qui construit des sites Drupal, les teste et tient sa documentation, en anglais et en français." }
     source: core/workspace-app/templates/acme-workspace.template.yml

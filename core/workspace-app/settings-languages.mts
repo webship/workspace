@@ -29,14 +29,16 @@ export function languageValues(value: string): Record<string, string> | null {
 }
 
 /** The inputs of a row: one per language, or null when the row is not a text in each language. */
-export function perLanguageRow(row: { value: string; list?: boolean; secret?: boolean }, marked: boolean): LanguageInput[] | null {
+export function perLanguageRow(row: { value: string; list?: boolean; secret?: boolean }, marked: boolean, offered: readonly { code: string }[] = UI_LANGUAGES): LanguageInput[] | null {
   if (row.list || row.secret) return null;
   const v = String(row.value ?? '').trim();
   // Marked in the labels, or already written per language.
   if (!marked && !/^\{.*\}$/.test(v)) return null;
   const values = languageValues(v);
   if (!values) return null;
-  const codes = [...UI_LANGUAGES.map((l) => l.code), ...Object.keys(values).filter((c) => !UI_LANGUAGES.some((l) => l.code === c))];
+  // The languages the Workspace writes its names in (settings.yml `languages:`), and any a value already has.
+  const own = offered.some((l) => l.code === DEFAULT_LANGUAGE) ? offered : [{ code: DEFAULT_LANGUAGE }, ...offered];
+  const codes = [...own.map((l) => l.code), ...Object.keys(values).filter((c) => !own.some((l) => l.code === c))];
   return codes.map((code) => {
     const l = UI_LANGUAGES.find((x) => x.code === code);
     return { code, english: l ? l.name : code, native: l ? l.native : code, dir: l ? l.dir : 'auto', value: values[code] ?? '' };

@@ -16,14 +16,16 @@ import * as ex from '../../i18n-extract.mts';
 const APP = path.join(import.meta.dirname, '..', '..');
 const readJson = (f: string) => JSON.parse(fs.readFileSync(path.join(APP, f), 'utf8'));
 
-test('the language of the dashboard follows settings.yml language:, and a person may choose their own', () => {
+test('the language of every page is settings.yml language:, with no switch per page or browser', () => {
   assert.strictEqual(i18n.uiLanguageOf('en-US'), 'en');
   assert.strictEqual(i18n.uiLanguageOf('ar-JO'), 'ar');
-  assert.strictEqual(i18n.uiLanguageOf('fr-FR'), 'en', 'a language with no strings yet draws in English');
+  assert.strictEqual(i18n.uiLanguageOf('fr-FR'), 'fr');
+  assert.strictEqual(i18n.uiLanguageOf('de-DE'), 'en', 'a language with no strings yet draws in English');
   assert.strictEqual(i18n.uiLanguageOf(undefined), 'en');
-  assert.strictEqual(i18n.languageFor('a=1; ws-lang=ar', 'en-US'), 'ar', 'the cookie wins');
-  assert.strictEqual(i18n.languageFor('ws-lang=', 'ar-SA'), 'ar', 'an empty choice follows the Workspace');
-  assert.strictEqual(i18n.languageFor('ws-lang=xx', 'en-GB'), 'en', 'an unknown choice is ignored');
+  assert.strictEqual(i18n.languageFor('a=1; ws-lang=ar', 'en-US'), 'en', 'a cookie from the old toolbar menu changes nothing');
+  assert.strictEqual(i18n.languageFor('', 'ar-SA'), 'ar');
+  assert.strictEqual(i18n.languageFor('ws-lang=en', 'fr-FR'), 'fr');
+  assert.strictEqual(i18n.ownChoice('ws-lang=ar'), '');
   assert.strictEqual(i18n.dirOf('ar'), 'rtl');
   assert.strictEqual(i18n.dirOf('en'), 'ltr');
 });
