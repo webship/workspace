@@ -94,7 +94,8 @@ test('applied with plugins.sh --template: every key lands in its ordinary settin
     assert.deepStrictEqual(s.workspaces, ['dev', 'test', 'docs', 'ai-agents']);
     assert.deepStrictEqual(s.assistant.name, { en: 'Acme Assistant', fr: 'Assistant Acme' });
     assert.ok(s.assistant.greeting.fr);
-    assert.deepStrictEqual(s.assistant.suggestions, ['What is running now?', 'Build a new Drupal site in dev']);
+    assert.deepStrictEqual(s.assistant.suggestions.map((x) => x.en), ['What is running now?', 'Build a new Drupal site in dev']);
+    assert.ok(s.assistant.suggestions.every((x) => x.fr), 'each suggestion in French too');
     assert.deepStrictEqual(load(root, 'workspace.docs.settings.yml').presentation.label, { en: 'Handbook', fr: 'Manuel' });
     assert.strictEqual(load(root, 'workspace.docs.settings.yml').presentation.noun, 'page');
     assert.strictEqual(JSON.parse(fs.readFileSync(cfg(root, 'brand-tokens.json'), 'utf8')).tokens['brand-primary'], '#c2410c');
