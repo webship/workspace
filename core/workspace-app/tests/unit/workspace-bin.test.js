@@ -210,3 +210,29 @@ test('init gives the dashboard\'s address only when the dashboard was started', 
   assert.doesNotMatch(none.stdout, /Done\. The dashboard: https/);
   assert.match(none.stdout, /The dashboard is not started: DDEV is missing/);
 });
+
+test('the npm package carries what the dashboard reads at run time: the language catalogs and the templates (#1146)', () => {
+  const root = path.join(__dirname, '..', '..', '..', '..');
+  const r = spawnSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: root, encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, r.stderr);
+  const files = new Set(JSON.parse(r.stdout)[0].files.map((f) => f.path));
+  for (const f of ['core/workspace-app/i18n/en.json', 'core/workspace-app/i18n/fr.json', 'core/workspace-app/i18n/ar.json',
+    'core/workspace-app/i18n/composed-baseline.json', 'core/config/templates.yml', 'core/workspace-app/TEMPLATES.md',
+    'core/workspace-app/templates/acme-workspace.template.yml', 'core/workspace-app/workspace-template.schema.json']) {
+    assert.ok(files.has(f), `${f} is in the package`);
+  }
+  // Every template templates.yml offers from the core is in the package too.
+  for (const m of fs.readFileSync(path.join(root, 'core/config/templates.yml'), 'utf8').matchAll(/^\s+source:\s*(core\/\S+)/gm)) {
+    assert.ok(files.has(m[1]), `${m[1]} is in the package`);
+  }
+});
+
+test('update keeps the templates list a person edited (#1146)', () => {
+  const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ws-tpl-')), 'workspace');
+  assert.strictEqual(run(['init', dir]).status, 0);
+  const file = path.join(dir, 'core', 'config', 'templates.yml');
+  assert.ok(fs.existsSync(file), 'init writes the templates list');
+  fs.appendFileSync(file, '# mine\n');
+  assert.strictEqual(run(['update', dir]).status, 0);
+  assert.match(fs.readFileSync(file, 'utf8'), /# mine/);
+});

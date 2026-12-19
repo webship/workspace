@@ -248,7 +248,8 @@ function copyCore(dest) {
   // This machine's own files are never copied from the package: settings.yml comes from the lean
   // template (once), workspace and plugin settings come with their plugins, the install record is local.
   const NEVER = /^core\/config\/(settings\.yml|workspace\..*\.settings\.yml|plugin\..*\.settings\.yml|plugins\.installed\.yml)$|^core\/workspace-app\/\.ddev\/config\.local\.yaml$|^core\/docker\/\.env$|^core\/k8s\/values\.local\.yaml$/;
-  const KEEP_IF_PRESENT = /^core\/config\/style\.yml$/;
+  // style.yml and templates.yml are a person's once they are there (#1146): written once, then kept.
+  const KEEP_IF_PRESENT = /^core\/config\/(style|templates)\.yml$/;
   // shipped: what follows the package and was copied as it is (the record); packaged: every file the package
   // has, whatever this copy did with it (kept, merged, never copied) — nothing in it is ever removed.
   const shipped = new Map();
