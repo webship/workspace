@@ -160,3 +160,14 @@ test('the coverage report says what a language lacks', () => {
   const r = ex.report(['A', 'B', 'C', 'D'], { A: 'a', C: 'c' });
   assert.deepStrictEqual(r, { missing: ['B', 'D'], covered: 2, total: 4, share: 0.5 });
 });
+
+test('every catalog translates what another catalog translates: a page is never half in one language for want of a string', () => {
+  const dir = path.join(APP, 'i18n');
+  const cats = fs.readdirSync(dir).filter((f) => /^[a-z]{2}\.json$/.test(f) && f !== 'en.json')
+    .map((f) => [f, JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))] as const);
+  const all = new Set(cats.flatMap(([, c]) => Object.keys(c)));
+  for (const [f, c] of cats) {
+    const missing = [...all].filter((k) => !(k in c));
+    assert.deepStrictEqual(missing, [], `${f} lacks ${missing.length} string(s) another catalog has`);
+  }
+});
