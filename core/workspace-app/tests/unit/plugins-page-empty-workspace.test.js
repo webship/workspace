@@ -89,3 +89,19 @@ test('the Require field\'s pattern is one a browser accepts (it is compiled with
   for (const ok of ['@webship.co/workspace-jira', 'github:webship/workspace-upsun#1.0.x', '../plugins/x.tgz', 'git+https://github.com/webship/workspace-dev.git']) assert.ok(re.test(ok), ok);
   assert.ok(!re.test('a b'), 'nothing a shell could read as two words');
 });
+
+test('Settings → General saves on a workspace with no folder: the settings actions are the dashboard\'s (#1144)', async () => {
+  const file = path.join(root, 'core/config/settings.yml');
+  const line = fs.readFileSync(file, 'utf8').split('\n').findIndex((l) => /^language:/.test(l)); // the form counts lines from 0
+  assert.ok(line >= 0, 'the template has a language line');
+  let r = await post('/actions/save-settings', { file: 'settings.yml', [`k_${line}`]: 'language', [`v_${line}`]: 'fr-FR' });
+  assert.doesNotMatch(r.html, /Unknown workspace/);
+  assert.strictEqual(r.status, 200, r.html);
+  assert.match(r.html, /Saved/, r.html);
+  assert.match(fs.readFileSync(file, 'utf8'), /^language: fr-FR$/m);
+  // The other settings pages answer too, whatever they then say about their own fields.
+  for (const a of ['save-settings-raw', 'style-use', 'nav-reset', 'build-order-reset', 'row-layout-reset', 'cc-reset', 'list-order']) {
+    r = await post(`/actions/${a}`, {});
+    assert.doesNotMatch(r.html, /Unknown workspace/, a);
+  }
+});

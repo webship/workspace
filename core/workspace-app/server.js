@@ -5107,7 +5107,16 @@ function logRejected(pathname, form, workspace, status, html) {
 }
 
 /** Actions that belong to no workspace folder, so they answer on a workspace that has none yet. */
-const DASHBOARD_ACTIONS = new Set(['/actions/plugins', '/actions/job-stop', '/actions/templates/preview', '/actions/templates/apply']);
+// Settings belong to the dashboard too: their pages send no workspace, and a fresh workspace has no `dev` to
+// fall back to (#1144). Actions that run on a project or a folder are not here and keep their check.
+const SETTINGS_ACTIONS = [
+  'save-settings', 'save-settings-raw', 'style-new', 'style-use', 'list-add', 'list-move', 'list-order', 'workspace-presentation',
+  'nav-save', 'nav-add', 'nav-remove', 'nav-reset', 'build-order-save', 'build-order-reset',
+  'row-arrange-save', 'row-rows', 'row-custom-add', 'row-custom-save', 'row-custom-remove', 'row-layout-reset',
+  'row-definition-check', 'row-definition-save',
+  'cc-save', 'cc-copy', 'cc-remove', 'cc-reset', 'cc-definition-check', 'cc-definition-save', 'cc-add-to-button',
+].map((a) => `/actions/${a}`);
+const DASHBOARD_ACTIONS = new Set(['/actions/plugins', '/actions/job-stop', '/actions/templates/preview', '/actions/templates/apply', ...SETTINGS_ACTIONS]);
 
 /**
  * Every action, answered whatever happens inside it. The area modules' actions were wrapped; the branches
