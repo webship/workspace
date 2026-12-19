@@ -105,7 +105,10 @@
         ["appsmith", "Appsmith", "A builder for Appsmith low-code app sites (Community Edition)"],
         ["tooljet", "ToolJet", "A builder for ToolJet low-code app sites (Community Edition)"],
         ["budibase", "Budibase", "A builder for Budibase low-code app sites (free self-hosted release)"],
-        ["contao", "Contao", "A builder for Contao sites of the Managed Edition, 5.7 or 6.0"]
+        ["contao", "Contao", "A builder for Contao sites of the Managed Edition, 5.7 or 6.0"],
+        ["adonisjs", "AdonisJS", "A builder for AdonisJS apps from an official starter kit, and the ace tool"],
+        ["phoenix", "Phoenix", "A builder for Phoenix apps with the generated authentication, and the mix tool"],
+        ["react-router", "React Router", "A builder for React Router apps (the address book tutorial or the default template), and its CLI tool"]
       ]
     },
     {
