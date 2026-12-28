@@ -162,13 +162,33 @@ RUN curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/b
 #
 # playwright-core rather than the playwright CLI: the package that ships the browser downloader is
 # already a dependency of webship-js, so nothing extra is installed to install it.
+#
+# The system libraries come from playwright's own install-deps. The browsers do NOT come from
+# `playwright install`: inside an image build its unpacker hangs after a complete download and never
+# times out, which hung the whole image build (2026-12-28; the same install works in a plain
+# container). So the three archives playwright-core 1.56.0 asks for (chromium 1194, its headless
+# shell 1194, ffmpeg 1011) are fetched with curl, unpacked with unzip into the folders playwright
+# looks in, and marked complete. Bump these revisions together with the playwright-core version.
+# The last line launches the headless browser once, so a wrong layout fails the build here.
 RUN npm install -g playwright-core@1.56.0 \
     && mkdir -p /tmp/apt-off \
     && (mv /etc/apt/sources.list.d/php.list /tmp/apt-off/ 2>/dev/null || true) \
     && apt-get update -qq \
-    && npx --yes playwright-core@1.56.0 install --with-deps chromium \
+    && npx --yes playwright-core@1.56.0 install-deps chromium \
+    && (command -v unzip >/dev/null || apt-get install -y -qq unzip) \
     && (mv /tmp/apt-off/php.list /etc/apt/sources.list.d/ 2>/dev/null || true) \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && base=https://playwright.download.prss.microsoft.com/dbazure/download/playwright/builds \
+    && browsers=/root/.cache/ms-playwright \
+    && for item in chromium-1194:chromium/1194/chromium-linux.zip \
+                   chromium_headless_shell-1194:chromium/1194/chromium-headless-shell-linux.zip \
+                   ffmpeg-1011:ffmpeg/1011/ffmpeg-linux.zip; do \
+         dir="$browsers/${item%%:*}"; \
+         curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors --max-time 900 -o /tmp/pw.zip "$base/${item#*:}" \
+           && mkdir -p "$dir" && unzip -q -o /tmp/pw.zip -d "$dir" && touch "$dir/INSTALLATION_COMPLETE" \
+           && rm -f /tmp/pw.zip || exit 1; \
+       done \
+    && NODE_PATH="$(npm root -g)" node -e "require('playwright-core').chromium.launch().then(b => b.close()).then(() => console.log('chromium launches'))"
 
 # The host's /var/run/docker.sock (bind-mounted in) is owned by root:docker
 # with the HOST's docker group GID — find yours with `getent group docker`
